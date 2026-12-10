@@ -84,7 +84,8 @@ function pageCover(d){
   const figs=[
     {ok:Number(d.capex_totaal)>0, v:eurC(d.capex_totaal), l:'Investering maatregelenpakket'},
     {ok:voordeel>0, v:eurC(voordeel), l:'Financieel voordeel per jaar'},
-    {ok:!!d._co2_betrouwbaar, v:'−'+pctC(d.co2_reductie_pct), l:'CO₂-uitstoot scope 1 en 2'},
+    {ok:!!d._co2_betrouwbaar&&hasVal(d.co2_reductie_pct)&&!d._co2_reductie_onwaarschijnlijk_hoog, v:'−'+pctC(d.co2_reductie_pct), l:'CO₂-uitstoot scope 1 en 2'},
+    {ok:!!d.ped&&!(!!d._co2_betrouwbaar&&hasVal(d.co2_reductie_pct)&&!d._co2_reductie_onwaarschijnlijk_hoog), v:d.ped?(d.ped.min===d.ped.max||d.ped.max==null?(d.ped.max==null?'≥ ':'')+d.ped.min+'%':d.ped.min+'–'+d.ped.max+'%'):'', l:'Minder primaire energie'},
     {ok:Number(d.tvt_jaar)>0, v:jrC(d.tvt_jaar), l:'Eenvoudige terugverdientijd'}
   ].filter(f=>f.ok);
   const meta=[d.functie, d.bouwjaar?'bouwjaar '+d.bouwjaar:'', d.oppervlakte].filter(Boolean).map(esc).join('<i></i>');
@@ -130,7 +131,7 @@ function pageBanksamenvatting(d){
     {ok:Number(d.capex_totaal)>0,v:eurC(d.capex_totaal),l:'Bruto investering',s:arr(d.maatregelen).length+' maatregel'+(arr(d.maatregelen).length===1?'':'en')},
     {ok:voordeel>0,v:eurC(voordeel),l:'Voordeel per jaar',s:d.opbrengst_opwek_jaar>0?eurC(d.bes_jaar)+' besparing + '+eurC(d.opbrengst_opwek_jaar)+' opwek':'Energiebesparing',tone:'good'},
     {ok:Number(d.tvt_jaar)>0,v:jrC(d.tvt_jaar),l:'Terugverdientijd',s:d.break_even_jaar?'Break-even rond jaar '+esc(d.break_even_jaar):'Eenvoudig, statisch'},
-    {ok:!!d._co2_betrouwbaar,v:'−'+pctC(d.co2_reductie_pct),l:'CO₂ scope 1 en 2',s:tonC(d.co2_reductie_ton)+' minder per jaar',tone:'good'},
+    {ok:!!d._co2_betrouwbaar&&hasVal(d.co2_reductie_pct),v:'−'+pctC(d.co2_reductie_pct),l:'CO₂ scope 1 en 2',s:d._co2_reductie_onwaarschijnlijk_hoog?'Onwaarschijnlijk hoog, laten bevestigen':tonC(d.co2_reductie_ton)+' minder per jaar',tone:d._co2_reductie_onwaarschijnlijk_hoog?'warn':'good'},
     {ok:lbl,v:esc(d.huidig_label)+'<span class="arrow">→</span>'+esc(d.streef_label),l:'Energielabel',s:'Indicatief, na uitvoering'}
   ].filter(f=>f.ok);
   const scoreKnown=Number.isFinite(Number(d.bankscore));
@@ -172,7 +173,7 @@ function pageEnergie(d){
     {l:'Besparing per jaar',v:fmtEurOrNA(d.bes_jaar),s:besSub,ok:hasVal(d.bes_jaar),tone:'good'},
     {l:'Opbrengst opwek per jaar',v:eurC(d.opbrengst_opwek_jaar),s:'Apart van de besparing',ok:Number(d.opbrengst_opwek_jaar)>0,tone:'good'},
     {l:'CO₂-reductie',v:tonC(d.co2_reductie_ton),s:'Per jaar, scope 1 en 2',ok:!!d._co2_betrouwbaar,tone:'good'},
-    {l:'Minder primaire energie',v:d.ped?(d.ped.min===d.ped.max?'−'+d.ped.min+'%':'−'+d.ped.min+' tot '+(d.ped.max==null?'…':d.ped.max)+'%'):'',s:d.ped?(d.ped.basis==='bron'?'EP2 volgens bronrapport':d.ped.basis==='labelgrenzen'?'Uit officiële labelgrenzen; EP2 bevestigt':'Volgens tekst bronrapport'):'',ok:!!d.ped},
+    {l:'Minder primaire energie',v:d.ped?(d.ped.min===d.ped.max?d.ped.min+'%':(d.ped.max==null?'≥ '+d.ped.min+'%':d.ped.min+'–'+d.ped.max+'%')):'',s:d.ped?(d.ped.basis==='bron'?'EP2 volgens bronrapport':d.ped.basis==='labelgrenzen'?'Uit labelgrenzen; bevestigen met EP2':'Volgens tekst bronrapport'):'',ok:!!d.ped},
     {l:'Terugverdientijd',v:fmtJrOrNA(d.tvt_jaar),s:'Gemiddeld over het pakket',ok:hasVal(d.tvt_jaar)&&Number(d.tvt_jaar)>0}
   ].filter(k=>k.ok);
   const facts=[
@@ -193,7 +194,7 @@ function pageEnergie(d){
       ${blk('Uitgangspunten',`<ul class="list-dash">${arr(d.uitgangspunten).slice(0,showCost?4:6).map(u=>`<li>${esc(truncateWords(u,26))}</li>`).join('')||'<li>Geen aanvullende uitgangspunten in het bronrapport.</li>'}</ul>`,showCost?'':'span-2')}
     </div>
     ${(d._co2_betrouwbaar||(d.scope_voor&&Number(d.scope_voor.tot)>0))?`<div class="grid-2">
-      ${blk('CO₂-uitstoot vóór en na'+(d._co2_factor_bron?' (berekend)':''),(d.scope_voor&&Number(d.scope_voor.tot)>0)?chartScopeColumns(d.scope_voor,d.scope_na||{s1:0,s2:0,tot:0}):'<div class="chart-empty">Niet meegenomen in deze indicatieve berekening.</div>','','ton CO₂ per jaar')}
+      ${blk('CO₂-uitstoot vóór en na'+(d._co2_factor_bron?' (berekend)':''),(d.scope_voor&&Number(d.scope_voor.tot)>0&&d.scope_na)?chartScopeColumns(d.scope_voor,d.scope_na):((d.scope_voor&&Number(d.scope_voor.tot)>0)?'<div class="chart-empty">Nu '+num1(d.scope_voor.tot)+' ton per jaar. De uitstoot na uitvoering staat niet in het bronrapport.</div>':'<div class="chart-empty">Niet meegenomen in deze indicatieve berekening.</div>'),'','ton CO₂ per jaar')}
       ${blk('CO₂-pad',d._co2_betrouwbaar?chartCo2Path(d.co2_pad):'<div class="chart-empty">Onvoldoende brondata voor een betrouwbaar reductiepad.</div>','','ton per jaar, indicatief')}
     </div>${d._co2_factor_bron?`<p class="note">CO₂ vóór is berekend uit het verbruik met ${esc(d._co2_factor_bron)}.</p>`:''}`:''}
     ${d.diagnose?`<div class="callout"><div class="callout-h">Diagnose</div><p>${esc(String(d.diagnose).replace(/^\s*([a-z])/,(m,c)=>c.toUpperCase()).replace(/([.!?]\s+)([a-z])/g,(m,a,c)=>a+c.toUpperCase()))}</p></div>`:''}`
@@ -410,7 +411,7 @@ function pageDuurzaamheid(d){
   const icon=s=>s==='bewijs aanwezig'?'<i class="st st-ok">✓</i>':s==='aandachtspunt'?'<i class="st st-warn">!</i>':'<i class="st st-none">–</i>';
   const sv=d.scope_voor||{}, sn=d.scope_na||{};
   const ind=[
-    ['CO₂-uitstoot scope 1 en 2', sv.tot>0?num1(sv.tot)+' → '+num1(sn.tot||0)+' ton/jr':'niet beschikbaar', d._co2_uit_verbruik?'berekend uit verbruik':'bronrapport'],
+    ['CO₂-uitstoot scope 1 en 2', sv.tot>0?(d.scope_na?num1(sv.tot)+' → '+num1(sn.tot||0)+' ton/jr':num1(sv.tot)+' ton/jr nu; na uitvoering onbekend'):'niet beschikbaar', d._co2_uit_verbruik?(d._co2_na_uit_maatregelen?'berekend uit verbruik en besparing per maatregel':'berekend uit verbruik'):(d._co2_na_uit_maatregelen?'bronrapport; na = vóór min besparing per maatregel':'bronrapport')],
     ['Energielabel', d.huidig_label&&d.streef_label?esc(d.huidig_label)+' → '+esc(d.streef_label):'niet beschikbaar', 'bronrapport; nieuw label na uitvoering'],
     ['Primair fossiel energiegebruik (EP2)', d.ped?(d.ped.basis==='bron'?num1(d.ped.ep2_voor)+' → '+num1(d.ped.ep2_na)+' kWh/m²·jr':'−'+d.ped.min+'% tot −'+(d.ped.max==null?'…':d.ped.max)+'%'):'niet beschikbaar', d.ped?(d.ped.basis==='bron'?'bronrapport':'labelgrenzen NTA 8800'):'—'],
     ['Investering in verduurzaming', Number(d.capex_totaal)>0?eurC(d.capex_totaal):'—', 'bronrapport']

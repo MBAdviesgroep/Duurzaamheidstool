@@ -292,11 +292,10 @@ function chartQuadrant(P, O, opts){
   const lbl=(vx,vy,t,c,a)=>_t(x(vx),y(vy),t,{s:opts.small?8:9,w:600,c,a:a||'middle'});
   const ok=Number.isFinite(Number(P))&&Number.isFinite(Number(O));
   return `<svg class="chart" viewBox="0 0 ${S} ${S}" width="100%">
-    ${q(0,0,60,60,'#F6E3DF')}${q(60,0,100,60,'#E4EEF3')}${q(0,60,60,100,'#F8EBCB')}${q(60,60,100,100,'#DDEEE3')}
-    ${lbl(30,88,'Kansrijk',CH.amber)}${lbl(80,88,'Sterk',CH.leaf)}${lbl(30,10,'Aanvullen',CH.red)}${lbl(80,10,'Beperkt effect',CH.blue)}
-    <rect x="${pl}" y="${pt}" width="${x(40)-pl}" height="${h}" fill="#F6E3DF" opacity=".75"/><line x1="${x(40)}" y1="${pt}" x2="${x(40)}" y2="${pt+h}" stroke="${CH.red}" stroke-width="1" stroke-dasharray="3,2"/>
-    <line x1="${x(60)}" y1="${pt}" x2="${x(60)}" y2="${pt+h}" stroke="#fff" stroke-width="2"/><line x1="${pl}" y1="${y(60)}" x2="${pl+w}" y2="${y(60)}" stroke="#fff" stroke-width="2"/>
-    ${[0,50,100].map(v=>_t(x(v),S-pb+12,v,{s:8,c:CH.ink4,a:'middle'})+_t(pl-5,y(v)+3,v,{s:8,c:CH.ink4,a:'end'})).join('')}
+    ${q(0,0,40,100,'#F6E3DF')}${q(40,60,60,100,'#F8EBCB')}${q(40,0,60,60,'#ECEFF1')}${q(60,60,100,100,'#DDEEE3')}${q(60,0,100,60,'#E4EEF3')}
+    ${lbl(20,48,'Aanvullen',CH.red)}${_t(x(50),y(90),'Kansrijk',{s:7.5,w:600,c:CH.amber,a:'middle'})}${lbl(80,82,'Sterk',CH.leaf)}${_t(x(50),y(30),'Beperkt',{s:7.5,w:600,c:CH.ink4,a:'middle'})}${lbl(80,28,'Beperkt effect',CH.blue)}
+    <line x1="${x(40)}" y1="${pt}" x2="${x(40)}" y2="${pt+h}" stroke="#fff" stroke-width="2"/><line x1="${x(60)}" y1="${pt}" x2="${x(60)}" y2="${pt+h}" stroke="#fff" stroke-width="2"/><line x1="${x(40)}" y1="${y(60)}" x2="${pl+w}" y2="${y(60)}" stroke="#fff" stroke-width="2"/>
+    ${[0,40,60,100].map(v=>_t(x(v),S-pb+12,v,{s:8,c:CH.ink4,a:'middle'})).join('')}${[0,60,100].map(v=>_t(pl-5,y(v)+3,v,{s:8,c:CH.ink4,a:'end'})).join('')}
     ${_t(pl+w/2,S-3,'Onderbouwing',{s:9,w:600,c:CH.ink,a:'middle'})}
     <text transform="translate(9 ${pt+h/2}) rotate(-90)" font-family="${CH.fontB}" font-size="9" font-weight="600" fill="${CH.ink}" text-anchor="middle">Prestatie</text>
     ${ok?`<circle cx="${x(O)}" cy="${y(P)}" r="9" fill="${CH.petrol}" stroke="#fff" stroke-width="2.5"/><circle cx="${x(O)}" cy="${y(P)}" r="3" fill="#fff"/>`:''}

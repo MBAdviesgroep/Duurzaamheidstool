@@ -286,10 +286,15 @@ function reconcileNumbers(d){
   let scopeNa2=heeftScopeNa?r1(num(d.co2_na_scope2)):null;
   let co2ScopeMismatch=false;
 
+  // De "na"-uitstoot telt alleen als de bron die echt geeft. De standaardwaarde
+  // scope_na {0,0,0} is géén broncijfer: zonder deze controle werd een
+  // ontbrekende na-waarde stilzwijgend 0 ton, en dus −100% CO₂.
+  const naBekend = heeftScopeNa || hasVal(d.co2_na_ton) ||
+    !!(d.scope_na && (num(d.scope_na.tot)>0 || num(d.scope_na.s1)>0 || num(d.scope_na.s2)>0));
   let voorTot=heeftScopeVoor?r1(scopeVoor1+scopeVoor2):(d.scope_voor?num(d.scope_voor.tot):0);
-  let naTot=heeftScopeNa?r1(scopeNa1+scopeNa2):(d.scope_na?num(d.scope_na.tot):0);
+  let naTot=!naBekend?null:(heeftScopeNa?r1(scopeNa1+scopeNa2):(d.scope_na?num(d.scope_na.tot):0));
   if(!voorTot && hasVal(d.co2_voor_ton)) voorTot=num(d.co2_voor_ton);
-  if(!naTot && hasVal(d.co2_na_ton)) naTot=num(d.co2_na_ton);
+  if(naBekend && !naTot && hasVal(d.co2_na_ton)) naTot=num(d.co2_na_ton);
   // Als scope 1+2 én een los aangeleverd totaal allebei bestaan en meer dan
   // een afrondingsmarge uiteenlopen: totaal blijft leidend op scope-som,
   // maar de afwijking wordt gemeld via runQualityChecks (CO2_SCOPE_MISMATCH).
@@ -300,7 +305,7 @@ function reconcileNumbers(d){
     // Indicatieve schatting uit werkelijk verbruik — alleen gebruikt als er
     // geen directe scope-cijfers uit de bron beschikbaar zijn, en duidelijk
     // als afgeleide berekening gemarkeerd (geen labelstappen-gok).
-    if(!(voorTot>0 && voorTot>=naTot && voorTot>0)){
+    if(!(voorTot>0 && (naTot==null || voorTot>=naTot))){
       const s1=gasV*CO2_FACTOREN.gas/1000, s2=stroomV*CO2_FACTOREN.stroom/1000; // ton CO2/jr scope 1/2, kentallen met bron
       const baseline=r1(s1+s2);
       if(baseline>0){
@@ -315,7 +320,14 @@ function reconcileNumbers(d){
       }
     }
   }
-  if(voorTot>0 && naTot>=0 && voorTot>naTot){
+  // Geen na-cijfer in de bron, wel CO₂-besparing per maatregel: na = vóór − som.
+  let co2NaUitMaatregelen=false;
+  if(naTot==null && voorTot>0 && sumCo2>0){
+    naTot=r1(Math.max(0, voorTot-sumCo2));
+    co2NaUitMaatregelen=true;
+  }
+  d._co2_na_uit_maatregelen=co2NaUitMaatregelen;
+  if(voorTot>0 && naTot!=null && naTot>=0 && voorTot>naTot){
     co2t=r1(voorTot-naTot);
     co2pct=Math.round((co2t/voorTot)*100);
     co2Betrouwbaar=true;
@@ -366,12 +378,12 @@ function reconcileNumbers(d){
   d.co2_reductie_ton=co2t;
   d.co2_reductie_pct=co2pct;
   d.co2_voor_ton=voorTot>0?r1(voorTot):null;
-  d.co2_na_ton=(voorTot>0&&naTot>=0)?r1(naTot):null;
+  d.co2_na_ton=(voorTot>0&&naTot!=null&&naTot>=0)?r1(naTot):null;
   d.co2_som_maatregelen=r2(ms.reduce((a,m)=>a+m.co2,0));
   d._co2_som_afwijkt=co2SomAfwijkt;
   d.primaire_energie_reductie_pct=primPct;
   if(opp) d.oppervlakte=opp;
-  if(voorTot>0){ d.scope_voor=d.scope_voor||{}; d.scope_voor.tot=r1(voorTot); if(naTot>=0){ d.scope_na=d.scope_na||{}; d.scope_na.tot=r1(naTot); } }
+  if(voorTot>0){ d.scope_voor=d.scope_voor||{}; d.scope_voor.tot=r1(voorTot); if(naTot!=null&&naTot>=0){ d.scope_na=d.scope_na||{}; d.scope_na.tot=r1(naTot); } }
   // ── SCOPE 1/2-canonieke velden — alleen gevuld als er daadwerkelijk een
   //    scope-uitsplitsing bekend is (uit expliciete invoer of brontekst-regex);
   //    anders null i.p.v. een gegokte 0/0-verdeling. ──
@@ -381,6 +393,7 @@ function reconcileNumbers(d){
   if(heeftScopeNa){ d.co2_na_scope1=scopeNa1; d.co2_na_scope2=scopeNa2; d.scope_na={s1:scopeNa1,s2:scopeNa2,tot:r1(naTot)}; }
   else if(d.scope_na && hasVal(d.scope_na.s1) && hasVal(d.scope_na.s2) && (d.scope_na.s1>0||d.scope_na.s2>0)){ d.co2_na_scope1=r1(num(d.scope_na.s1)); d.co2_na_scope2=r1(num(d.scope_na.s2)); }
   else { d.co2_na_scope1=null; d.co2_na_scope2=null; }
+  if(naTot==null) d.scope_na=null; // na-situatie onbekend: geen 0/0/0 tonen
   d._co2_scope_mismatch=co2ScopeMismatch;
   // ── PLAUSIBILITEITSCONTROLE: een reductie >75% zonder dat scope 1 (gas)
   //    vrijwel volledig is weggevallen, duidt op een niet-volledig
@@ -397,7 +410,7 @@ function reconcileNumbers(d){
 
   // ── GRAFIEKDATA — alleen bouwen als er echte basisgetallen zijn. ──
   d.cashflow=(capex>0)?Array.from({length:16},(_,i)=>Math.round(-capex+(bes+opwek)*i)):[];
-  d.co2_pad=(voorTot>0&&naTot>=0)?Array.from({length:16},(_,i)=>r1(voorTot-(voorTot-naTot)*Math.min(1,i/2))):[];
+  d.co2_pad=(voorTot>0&&naTot!=null&&naTot>=0)?Array.from({length:16},(_,i)=>r1(voorTot-(voorTot-naTot)*Math.min(1,i/2))):[];
 
   // ── DATUM dynamisch ──
   d.datum_rapport=formatDutchDate(d.datum_rapport);
@@ -566,7 +579,8 @@ function buildDiagnosis(d){
   zinnen.push(`${esc(signalenTxt)} wijzen erop dat verbetering van de gebouwschil${heeftSchil?'':' mogelijk'} de eerste prioriteit vormt.`);
   if(heeftSchil){
     const namen=schilMs.slice(0,2).map(m=>String(m.naam||'').toLowerCase()).join(' en ');
-    zinnen.push(`${esc(namen||'Gevel- en dakisolatie')} bieden volgens de beschikbare gegevens het beste gecombineerde effect.`);
+    const meer=schilMs.slice(0,2).length>1||!namen;
+    zinnen.push(`${esc(namen||'Gevel- en dakisolatie')} ${meer?'bieden':'biedt'} volgens de beschikbare gegevens ${meer?'het beste gecombineerde effect':'het grootste effect'}.`);
   } else {
     zinnen.push('Nader onderzoek moet bevestigen welke schilmaatregel het beste gecombineerde effect biedt.');
   }
@@ -847,7 +861,7 @@ function sanitizeNarratives(d){
   d.diagnose=buildDiagnosis(d);
   d.executive_conclusie=buildExecutiveConclusion(d);
   d.samenvatting_punten=[
-    `${arr(d.maatregelen).length} maatregel(en) · ${fmtEurOrNA(d.capex_totaal)} investering · ${fmtEurOrNA(d.bes_jaar)} besparing per jaar.`,
+    `${arr(d.maatregelen).length} ${arr(d.maatregelen).length===1?'maatregel':'maatregelen'} · ${fmtEurOrNA(d.capex_totaal)} investering · ${fmtEurOrNA(d.bes_jaar)} besparing per jaar.`,
     `Eenvoudige terugverdientijd ${fmtJrOrNA(d.tvt_jaar)}${d.break_even_jaar?' · break-even rond jaar '+d.break_even_jaar:''}.`,
     `Labeltraject ${heeftLabels?esc(d.huidig_label)+' → '+esc(d.streef_label):'niet meegenomen in deze indicatieve berekening'}.`
   ];

@@ -137,8 +137,10 @@ function computeDossierBeoordeling(d, context){
   const pedPts=ped?(ped.min>=30?70+Math.min(30,ped.min-30):ped.min/30*70):null;
   push('Prestatie','Minder primaire energie',pedPts,0.35,
     ped?(ped.min+'%'+(ped.basis==='labelgrenzen'?' (minimaal, uit labelgrenzen)':'')+'; 30% (taxonomiedrempel) = 70 punten, 60% = 100'):'Niet te bepalen zonder EP2 of labeltraject');
-  const co2=d._co2_betrouwbaar&&hasVal(d.co2_reductie_pct)?Number(d.co2_reductie_pct):null;
-  push('Prestatie','Minder CO₂ (scope 1 en 2)',co2,0.25,co2!=null?(co2+'% reductie = '+Math.round(Math.min(100,co2))+' punten (1 punt per procent)'):'Geen betrouwbare CO₂-cijfers');
+  const co2Twijfel=!!d._co2_reductie_onwaarschijnlijk_hoog;
+  const co2=d._co2_betrouwbaar&&hasVal(d.co2_reductie_pct)&&!co2Twijfel?Number(d.co2_reductie_pct):null;
+  push('Prestatie','Minder CO₂ (scope 1 en 2)',co2,0.25,co2!=null?(co2+'% reductie = '+Math.round(Math.min(100,co2))+' punten (1 punt per procent)'):
+    (co2Twijfel?'Niet meegeteld: '+d.co2_reductie_pct+'% is onwaarschijnlijk hoog voor dit pakket':'Geen betrouwbare CO₂-cijfers'));
 
   // Onderbouwing — hoe hard zijn de cijfers?
   const lvlPts={1:0,2:35,3:70,4:100}[lvl];
@@ -169,6 +171,7 @@ function computeDossierBeoordeling(d, context){
   let oordeel;
   if(O==null||O<40) oordeel='Onvoldoende onderbouwd: eerst aanvullende stukken nodig';
   else if(P==null) oordeel='Verduurzamingseffect niet te beoordelen: label- en energiegegevens ontbreken';
+  else if(P>=60&&O>=60&&afw.length) oordeel='Kansrijk: duidelijke verduurzaming, maar niet alle cijfers kloppen met elkaar';
   else if(P>=60&&O>=60) oordeel='Sterk dossier: duidelijke verduurzaming, goed onderbouwd';
   else if(P>=60) oordeel='Kansrijk: duidelijke verduurzaming, onderbouwing nog aanvullen';
   else if(O>=60) oordeel='Goed onderbouwd, met een beperkt verduurzamingseffect';
