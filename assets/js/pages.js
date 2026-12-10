@@ -32,12 +32,12 @@ function _city(d){
   return p.length>1?p.slice(1).join(',').trim():adr;
 }
 function pageTop(d){
-  const mark=heeftLabels(d)?labelMark(d.label_pad,d.label_huidig_idx,d.label_streef_idx):'';
-  return `<header class="pg-head">
-    <img class="pg-logo" src="${LOGO_SRC}" alt="MB Adviesgroep">
+  const mark=heeftLabels(d)?labelMark(d.label_pad,d.label_huidig_idx,d.label_streef_idx,{onDark:true}):'';
+  return `<div class="pg-head">
+    <img class="pg-logo" src="${LOGO_WHITE_SRC}" alt="MB Adviesgroep">
     <div class="pg-obj"><b>${esc(d.object_naam||'')}</b>${_city(d)?`<span>${esc(_city(d))}</span>`:''}</div>
     <div class="pg-mark">${mark}</div>
-  </header>`;
+  </div>`;
 }
 function pageFoot(){
   return `<footer class="page-foot">
@@ -57,8 +57,8 @@ function chap(id, head, lede, vervolg){
 }
 function article(d, id, extraClass, body){
   return `<article class="a4 content ${extraClass||''}" data-chapter="${id}">
-    ${pageTop(d)}
-    <div class="page-body">${chap(id, body.head, body.lede, /page-cont/.test(extraClass||''))}${body.html}</div>
+    <header class="band">${pageTop(d)}${chap(id, body.head, body.lede, /page-cont/.test(extraClass||''))}</header>
+    <div class="page-body">${body.html}</div>
     ${pageFoot()}
   </article>`;
 }
@@ -279,8 +279,7 @@ function pageFinancieel(d){
 
   const kpis=[
     {l:'Bruto investering',v:eurC(capex),s:arr(d.maatregelen).length+' maatregelen'},
-    {l:'Indicatieve subsidie',v:eurC(subsidie),s:d._subsidie_indicatief?'Ondergrens, zie hoofdstuk 5':'Volgens bronrapport',ok:subsidie>0,tone:'good'},
-    {l:eigenInbreng>0?'Te financieren':'Netto investering',v:eurC(eigenInbreng>0?financieringsbehoefte:netto),s:eigenInbreng>0?'Na subsidie en '+eurC(eigenInbreng)+' eigen inbreng':'Bruto minus subsidie',ok:subsidie>0||eigenInbreng>0},
+    {l:eigenInbreng>0?'Te financieren':'Netto investering',v:eurC(eigenInbreng>0?financieringsbehoefte:netto),s:(subsidie>0?'Na '+eurC(subsidie)+' subsidie'+(d._subsidie_indicatief?' (ondergrens)':''):'')+(eigenInbreng>0?(subsidie>0?' en ':'Na ')+eurC(eigenInbreng)+' eigen inbreng':''),ok:subsidie>0||eigenInbreng>0},
     {l:'Voordeel per jaar',v:eurC(totJaar),s:opwek>0?eurC(bes)+' besparing + '+eurC(opwek)+' opwek':'Energiebesparing',tone:'good'},
     {l:subsidie>0?'Terugverdientijd na subsidie':'Terugverdientijd',v:subsidie>0?(tvtNetto||''):fmtJrOrNA(d.tvt_jaar),s:subsidie>0?'Zonder subsidie '+fmtJrOrNA(d.tvt_jaar):'Eenvoudig, statisch',ok:subsidie>0?!!tvtNetto:(hasVal(d.tvt_jaar)&&Number(d.tvt_jaar)>0)}
   ].filter(k=>k.ok!==false);
@@ -495,7 +494,7 @@ function pageBewijsVervolg(d){
   return article(d,'advies','',{
     head:missing.length?`Nog ${missing.length} stuk${missing.length===1?'':'ken'} nodig om het dossier ${lvl<4?'naar bewijsniveau '+(lvl+1)+' te brengen':'af te ronden'}.`:'Het dossier is compleet voor de financieringsaanvraag.',
     html:`
-    <div class="panel-dark advice">
+    <div class="advice-quote">
       <div class="pd-l">Eindadvies</div>
       <p class="pd-big">${esc(d.executive_conclusie||d.object_naam||'Dit dossier')}</p>
 

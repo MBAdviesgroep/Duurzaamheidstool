@@ -21,8 +21,8 @@
   --amber:#8F6200; --amber-tint:#FBF1D9;
   --red:#A33A2B; --red-tint:#F8E5E1;
   /* Tekst en lijnen */
-  --ink:#13232E; --ink-2:#34434E; --ink-3:#5E6C76; --ink-4:#93A0A8;
-  --rule:#CBD6DC; --hair:#E3EAEE;
+  --ink:#0F1F29; --ink-2:#2B3A45; --ink-3:#52616B; --ink-4:#85939C;
+  --rule:#C9D3D9; --hair:#E2E8EC;
   /* Energielabelspectrum (G → A), het terugkerende motief */
   --spectrum:linear-gradient(90deg,#E2231A 0%,#F37021 17%,#FDB913 33%,#FFE100 50%,#BED730 64%,#50B848 80%,#00A651 92%,#007A3D 100%);
   /* Typografie */

@@ -9,7 +9,7 @@ const LABEL_COLORS = {
 };
 const LABEL_DARK_TEXT = { 'C':1, 'D':1, 'E':1 };
 const CH = {
-  ink:'#13232E', ink3:'#66747E', ink4:'#95A1A9', rule:'#D5DEE3', hair:'#E6ECEF',
+  ink:'#0F1F29', ink3:'#52616B', ink4:'#85939C', rule:'#D2DBE0', hair:'#E4EAED',
   petrol:'#0E3B53', blue:'#1B597B', sky:'#DCE8EF', mist:'#F1F5F7',
   signal:'#D9622F', leaf:'#1E7A4F', leafTint:'#E3F1E9', amber:'#C98A00', red:'#A33A2B',
   fontD:"'Archivo','MB Plex',system-ui,sans-serif", fontB:"'MB Plex','IBM Plex Sans',system-ui,sans-serif"
@@ -114,7 +114,7 @@ function chartCashflow(values, breakEven, opts){
   const step=_niceStep(max-min,4); min=Math.floor(min/step)*step; max=Math.ceil(max/step)*step; if(max===min) max=min+step;
   const y=v=>pt+ih-((v-min)/(max-min))*ih, n=values.length, bw=iw/n;
   const grid=[]; for(let g=min; g<=max+1e-9; g+=step){ grid.push(`<line x1="${pl}" y1="${y(g)}" x2="${W-pr}" y2="${y(g)}" stroke="${g===0?CH.ink:CH.hair}" stroke-width="${g===0?1:.8}"/>${_t(pl-7,y(g)+3,_kEur(g),{s:8.5,c:CH.ink3,a:'end'})}`); }
-  const bars=values.map((v,i)=>{const x=pl+i*bw+bw*.18,w=bw*.64,y0=y(0),y1=y(v);return `<rect x="${x}" y="${Math.min(y0,y1)}" width="${w}" height="${Math.max(1,Math.abs(y1-y0))}" fill="${v<0?'#9FB8C6':CH.leaf}"/>`;}).join('');
+  const bars=values.map((v,i)=>{const x=pl+i*bw+bw*.18,w=bw*.64,y0=y(0),y1=y(v);return `<rect x="${x}" y="${Math.min(y0,y1)}" width="${w}" height="${Math.max(1,Math.abs(y1-y0))}" fill="${v<0?'#4F7D99':CH.leaf}"/>`;}).join('');
   const xl=values.map((_,i)=>(i%(n>12?2:1)===0||i===n-1)?_t(pl+i*bw+bw/2,H-9,i===0?'Start':String(i),{s:8.5,c:CH.ink3,a:'middle'}):'').join('');
   let be='';
   const bi=Number(breakEven);
@@ -187,14 +187,14 @@ function chartScopeColumns(voor,na){
       ${_t(xc,base-th-6,nl(o.tot)+' t',{d:1,s:11,w:700,c:CH.ink,a:'middle'})}${_t(xc,H-12,lbl,{s:9,w:600,c:CH.ink3,a:'middle'})}`;}
     const s1h=(Number(o.s1)/top)*ih,s2h=(Number(o.s2)/top)*ih;
     return `<rect x="${xc-bw/2}" y="${base-s1h}" width="${bw}" height="${s1h}" fill="${CH.petrol}"/>
-      <rect x="${xc-bw/2}" y="${base-s1h-s2h}" width="${bw}" height="${s2h}" fill="#7FA6BC"/>
+      <rect x="${xc-bw/2}" y="${base-s1h-s2h}" width="${bw}" height="${s2h}" fill="#6E9AB4"/>
       ${_t(xc,base-s1h-s2h-6,nl(o.tot)+' t',{d:1,s:11,w:700,c:CH.ink,a:'middle'})}
       ${_t(xc,H-12,lbl,{s:9,w:600,c:CH.ink3,a:'middle'})}`;};
   const x1=pl+62,x2=pl+182;
   const pct=voor.tot>0?Math.round((voor.tot-na.tot)/voor.tot*100):0;
   const arrow=`<path d="M${x1+bw/2+6},${y(voor.tot)} L${x2-bw/2-6},${y(na.tot)-4}" stroke="${CH.leaf}" stroke-width="1.4" fill="none" marker-end="url(#coa)"/>
     ${_t((x1+x2)/2+10,(y(voor.tot)+y(na.tot))/2-2,'−'+pct+'%',{d:1,s:13,w:800,c:CH.leaf,a:'start'})}`;
-  const leg=`<rect x="${W-84}" y="${pt}" width="9" height="9" fill="${CH.petrol}"/>${_t(W-71,pt+8,'Scope 1 (gas)',{s:8.5,c:CH.ink3})}<rect x="${W-84}" y="${pt+15}" width="9" height="9" fill="#7FA6BC"/>${_t(W-71,pt+23,'Scope 2 (stroom)',{s:8.5,c:CH.ink3})}`;
+  const leg=`<rect x="${W-84}" y="${pt}" width="9" height="9" fill="${CH.petrol}"/>${_t(W-71,pt+8,'Scope 1 (gas)',{s:8.5,c:CH.ink3})}<rect x="${W-84}" y="${pt+15}" width="9" height="9" fill="#6E9AB4"/>${_t(W-71,pt+23,'Scope 2 (stroom)',{s:8.5,c:CH.ink3})}`;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%"><defs><marker id="coa" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${CH.leaf}"/></marker></defs>${grid.join('')}${col(x1,voor,'Vóór')}${col(x2,na,'Na')}${arrow}${leg}</svg>`;
 }
 
@@ -223,7 +223,7 @@ function chartCostBars(nu, na, opwek){
   const W=330,H=96,pl=78,pr=70,iw=W-pl-pr,bh=24;
   const x=v=>(v/nu)*iw;
   const row=(yy,lbl,v,col,sub)=>`${_t(pl-8,yy+bh/2+4,lbl,{s:9.5,w:600,c:CH.ink,a:'end'})}<rect x="${pl}" y="${yy}" width="${iw}" height="${bh}" fill="${CH.mist}"/><rect x="${pl}" y="${yy}" width="${Math.max(2,x(v))}" height="${bh}" fill="${col}"/>${_t(pl+Math.max(2,x(v))+6,yy+bh/2+4,eurC(v),{d:1,s:11,w:700,c:CH.ink})}${sub?_t(pl+Math.max(2,x(v))+6,yy+bh/2+15,sub,{s:8,c:CH.ink3}):''}`;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%">${row(8,'Nu',nu,'#9FB8C6')}${row(48,'Na uitvoering',na,CH.leaf,opwek>0?'excl. € '+Math.round(opwek).toLocaleString('nl-NL')+' opwek':'')}</svg>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%">${row(8,'Nu',nu,CH.petrol)}${row(48,'Na uitvoering',na,CH.leaf,opwek>0?'excl. € '+Math.round(opwek).toLocaleString('nl-NL')+' opwek':'')}</svg>`;
 }
 
 /* ─── 10. Financieringsopbouw (waterval) ────────────────────────────── */
@@ -361,10 +361,12 @@ function chartLabelJump(labels, huidigIdx, streefIdx, opts){
 }
 
 /* Klein merkteken voor de paginakop: huidig → streeflabel */
-function labelMark(labels, huidigIdx, streefIdx){
+function labelMark(labels, huidigIdx, streefIdx, opts){
+  opts=opts||{};
+  const ac=opts.onDark?'rgba(255,255,255,.55)':CH.ink4;
   if(!Array.isArray(labels)) return '';
   const h=Number(huidigIdx), s=Number(streefIdx);
   if(!Number.isFinite(h)||!Number.isFinite(s)||!labels[h]||!labels[s]) return '';
   const chev=(x,l)=>`<polygon points="${x},0 ${x+26},0 ${x+33},9 ${x+26},18 ${x},18" fill="${LABEL_COLORS[l]||'#888'}"/>${_t(x+14,13,esc(l),{d:1,s:l.length>2?7.5:l.length>1?9:11,w:800,c:_labelTextColor(l),a:'middle'})}`;
-  return `<svg class="label-mark" viewBox="0 0 92 18" width="92" height="18" aria-label="Energielabel ${esc(labels[h])} naar ${esc(labels[s])}">${chev(0,labels[h])}<path d="M40 9h12" stroke="${CH.ink4}" stroke-width="1.4"/><path d="M50 5.5l4 3.5-4 3.5" fill="none" stroke="${CH.ink4}" stroke-width="1.4"/>${chev(59,labels[s])}</svg>`;
+  return `<svg class="label-mark" viewBox="0 0 92 18" width="92" height="18" aria-label="Energielabel ${esc(labels[h])} naar ${esc(labels[s])}">${chev(0,labels[h])}<path d="M40 9h12" stroke="${ac}" stroke-width="1.4"/><path d="M50 5.5l4 3.5-4 3.5" fill="none" stroke="${ac}" stroke-width="1.4"/>${chev(59,labels[s])}</svg>`;
 }
