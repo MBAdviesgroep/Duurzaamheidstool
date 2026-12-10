@@ -49,7 +49,7 @@ function pageFoot(){
 function chap(id, head, lede, vervolg){
   const c=CHAPTERS.find(x=>x.id===id);
   const t=vervolg&&c.vervolg?c.vervolg:c.t;
-  return `<div class="chap">
+  return `<span class="chap-ghost" aria-hidden="true">${chapNo(id)}</span><div class="chap">
     <div class="chap-k"><span class="chap-no">${chapNo(id)}</span><span class="chap-t">${esc(t)}</span></div>
     <h2 class="page-title">${head||esc(t)}</h2>
   </div>`;

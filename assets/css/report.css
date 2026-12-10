@@ -17,11 +17,15 @@
 }
 
 /* ── Kopvlak (petrol) met paginakop en hoofdstuk ───────────────── */
-.band{flex:none;position:relative;background:var(--petrol);color:#fff;padding:0 var(--pad-x) 24px;}
-.pg-head{height:50px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;border-bottom:1px solid rgba(255,255,255,.14);}
-.pg-logo{height:22px;width:auto;}
-.pg-obj{display:flex;align-items:baseline;gap:8px;font-size:10.8px;color:rgba(255,255,255,.62);padding-left:16px;border-left:1px solid rgba(255,255,255,.18);line-height:20px;}
-.pg-obj b{font-family:var(--f-display);font-stretch:110%;font-weight:700;font-size:12px;color:#fff;}
+.band{flex:none;position:relative;overflow:hidden;color:#fff;padding:0 var(--pad-x) 28px;
+  background:linear-gradient(115deg,#0B3349 0%,#0E3B53 45%,#145377 100%);}
+.band::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--spectrum);}
+.band .pg-head,.band .chap{position:relative;z-index:1;}
+.chap-ghost{position:absolute;right:calc(var(--pad-x) - 8px);bottom:-34px;z-index:0;font-family:var(--f-display);font-stretch:125%;font-weight:800;font-size:168px;line-height:1;letter-spacing:-.04em;color:rgba(255,255,255,.07);pointer-events:none;user-select:none;}
+.pg-head{height:64px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;border-bottom:1px solid rgba(255,255,255,.14);}
+.pg-logo{height:36px;width:auto;}
+.pg-obj{display:flex;align-items:baseline;gap:8px;font-size:11px;color:rgba(255,255,255,.66);padding-left:18px;border-left:1px solid rgba(255,255,255,.2);line-height:26px;}
+.pg-obj b{font-family:var(--f-display);font-stretch:112%;font-weight:700;font-size:13px;color:#fff;}
 .pg-mark{display:flex;align-items:center;}
 .label-mark{display:block;}
 .page-foot{flex:none;height:44px;margin:0 var(--pad-x);display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:9.8px;color:var(--ink-4);border-top:1px solid var(--hair);}
@@ -36,10 +40,10 @@
 .pos{color:var(--leaf);}
 
 /* Hoofdstukkop in het kopvlak: hoofdstuk klein, kernzin groot en wit */
-.chap{display:flex;flex-direction:column;gap:7px;padding-top:20px;}
+.chap{display:flex;flex-direction:column;gap:8px;padding-top:22px;}
 .chap-k{display:flex;align-items:baseline;gap:9px;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.66);}
 .chap-no{font-family:var(--f-display);font-stretch:118%;font-weight:800;font-size:12.5px;color:#F08A5D;}
-.band .page-title{font-family:var(--f-display);font-stretch:106%;font-weight:700;font-size:24px;line-height:1.18;color:#fff;letter-spacing:-.012em;max-width:640px;text-wrap:balance;}
+.band .page-title{font-family:var(--f-display);font-stretch:108%;font-weight:750;font-size:26px;line-height:1.16;color:#fff;letter-spacing:-.014em;max-width:600px;text-wrap:balance;}
 .band .page-lede{font-size:12.8px!important;color:rgba(255,255,255,.72);max-width:600px;line-height:1.5;}
 
 .blk{min-width:0;}
@@ -368,7 +372,7 @@
 .a4.compact-4 .optional-detail{display:none!important;}
 .a4.compact-5 .optional-note{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .a4.compact-2 .fig{padding-top:10px;padding-bottom:11px;}
-.a4.compact-5 .band .page-title{font-size:22px;}
+.a4.compact-5 .band .page-title{font-size:23px;}
 .a4.compact-5 .page-lede{display:none;}
 .a4.compact-6 .blk-hd{padding-top:7px;margin-bottom:6px;}
 .a4.compact-6 .page-body{padding-top:16px;}
