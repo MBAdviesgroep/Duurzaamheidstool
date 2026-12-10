@@ -175,13 +175,17 @@ function chartRiskHeat(risks){
 
 /* ─── 7. CO₂ scope 1/2 vóór en na ───────────────────────────────────── */
 function chartScopeColumns(voor,na){
-  const W=320,H=170,pl=36,pt=20,pb=30,ih=H-pt-pb,bw=62;
+  const W=320,H=150,pl=36,pt=20,pb=30,ih=H-pt-pb,bw=62;
   const max=Math.max(voor.tot,na.tot)||1;
   const step=_niceStep(max,4), top=Math.ceil(max*1.1/step)*step;
   const y=v=>pt+ih-(v/top)*ih;
   const nl=v=>num1(v);
   const grid=[];for(let g=0;g<=top+1e-9;g+=step){grid.push(`<line x1="${pl}" y1="${y(g)}" x2="${W-8}" y2="${y(g)}" stroke="${g===0?CH.ink:CH.hair}" stroke-width="${g===0?1:.8}"/>${_t(pl-6,y(g)+3,nl(g),{s:8.5,c:CH.ink3,a:'end'})}`);}
-  const col=(xc,o,lbl)=>{const s1h=(o.s1/top)*ih,s2h=(o.s2/top)*ih,base=y(0);
+  const col=(xc,o,lbl)=>{const split=Number.isFinite(Number(o.s1))&&Number.isFinite(Number(o.s2))&&(Number(o.s1)+Number(o.s2))>0;
+    const base=y(0);
+    if(!split){const th=(Number(o.tot)/top)*ih;return `<rect x="${xc-bw/2}" y="${base-th}" width="${bw}" height="${th}" fill="${CH.blue}"/>
+      ${_t(xc,base-th-6,nl(o.tot)+' t',{d:1,s:11,w:700,c:CH.ink,a:'middle'})}${_t(xc,H-12,lbl,{s:9,w:600,c:CH.ink3,a:'middle'})}`;}
+    const s1h=(Number(o.s1)/top)*ih,s2h=(Number(o.s2)/top)*ih;
     return `<rect x="${xc-bw/2}" y="${base-s1h}" width="${bw}" height="${s1h}" fill="${CH.petrol}"/>
       <rect x="${xc-bw/2}" y="${base-s1h-s2h}" width="${bw}" height="${s2h}" fill="#7FA6BC"/>
       ${_t(xc,base-s1h-s2h-6,nl(o.tot)+' t',{d:1,s:11,w:700,c:CH.ink,a:'middle'})}
@@ -198,7 +202,7 @@ function chartScopeColumns(voor,na){
 function chartCo2Path(values){
   values=(values||[]).map(Number).filter(Number.isFinite);
   if(values.length<2) return '<div class="chart-empty">Niet meegenomen in deze indicatieve berekening.</div>';
-  const W=320,H=170,pl=36,pr=12,pt=20,pb=30,iw=W-pl-pr,ih=H-pt-pb;
+  const W=320,H=150,pl=36,pr=12,pt=20,pb=30,iw=W-pl-pr,ih=H-pt-pb;
   const max=Math.max(...values)||1, step=_niceStep(max,4), top=Math.ceil(max*1.1/step)*step;
   const x=i=>pl+i/(values.length-1)*iw, y=v=>pt+ih-(v/top)*ih;
   const grid=[];for(let g=0;g<=top+1e-9;g+=step){grid.push(`<line x1="${pl}" y1="${y(g)}" x2="${W-pr}" y2="${y(g)}" stroke="${g===0?CH.ink:CH.hair}" stroke-width="${g===0?1:.8}"/>${_t(pl-6,y(g)+3,num1(g),{s:8.5,c:CH.ink3,a:'end'})}`);}
@@ -320,4 +324,47 @@ function chartPedBand(ped){
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%"><rect x="${x(0)}" y="${top}" width="${iw}" height="${bh}" fill="${CH.mist}"/>${band}
     <line x1="${x(thr)}" y1="${top-14}" x2="${x(thr)}" y2="${top+bh+4}" stroke="${CH.ink}" stroke-width="1.5"/>
     ${_t(x(thr)-5,top-12+3,'Drempel EU-taxonomie 30%',{s:9,w:600,c:CH.ink,a:'end'})}${ticks}</svg>`;
+}
+
+/* ─── 16. Labelsprong (cover): huidig label → streeflabel, groot ───────
+   Twee grote labelpijlen in de officiële kleuren; de tussenliggende
+   klassen klein op de verbindingslijn, zodat de route zichtbaar is. */
+function chartLabelJump(labels, huidigIdx, streefIdx, opts){
+  opts=opts||{};
+  if(!Array.isArray(labels)||!labels.length) return '';
+  const h=Number(huidigIdx), s=Number(streefIdx);
+  if(!Number.isFinite(h)||!Number.isFinite(s)) return '';
+  const H=labels[h], S=labels[s];
+  const W=opts.w||430, bh=opts.bh||96, bw=opts.bw||124, tip=Math.round(bh*0.27), y0=6;
+  const big=(x,l)=>{
+    const col=LABEL_COLORS[l]||'#888', k=bh/96, fs=Math.round((l.length>3?34:l.length>2?42:l.length>1?54:66)*k);
+    return `<polygon points="${x},${y0} ${x+bw},${y0} ${x+bw+tip},${y0+bh/2} ${x+bw},${y0+bh} ${x},${y0+bh}" fill="${col}"/>
+      ${_t(x+bw/2+4,y0+bh/2+fs*0.36,esc(l),{d:1,s:fs,w:800,c:_labelTextColor(l),a:'middle',st:'112%'})}`;
+  };
+  const xA=0, xB=W-bw-tip;
+  const mids=[]; const lo=Math.min(h,s), hi=Math.max(h,s);
+  for(let i=lo+1;i<hi;i++) mids.push(labels[s>h?i:hi-(i-lo)]);
+  const gx0=xA+bw+tip+12, gx1=xB-12, cy=y0+bh/2;
+  const sw=opts.sw||26, sh=Math.round(sw*0.77), stip=Math.round(sw*0.27), gap=Math.round(sw*0.22);
+  const total=mids.length*(sw+stip)+(mids.length-1)*gap;
+  const start=gx0+(gx1-gx0-total)/2;
+  const small=mids.map((l,i)=>{const x=start+i*(sw+stip+gap);return `<polygon points="${x},${cy-sh/2} ${x+sw},${cy-sh/2} ${x+sw+stip},${cy} ${x+sw},${cy+sh/2} ${x},${cy+sh/2}" fill="${LABEL_COLORS[l]||'#888'}"/>${_t(x+sw/2+2,cy+sh*0.2,esc(l),{d:1,s:Math.round((l.length>2?7:10)*sw/26),w:800,c:_labelTextColor(l),a:'middle'})}`;}).join('');
+  const stappen=Math.abs(s-h);
+  const path=mids.length?`<line x1="${xA+bw+tip+8}" y1="${cy}" x2="${xB-8}" y2="${cy}" stroke="${CH.rule}" stroke-width="1.5" stroke-dasharray="2,4"/>`:'';
+  const line=mids.length?path:`<line x1="${gx0}" y1="${cy}" x2="${gx1-6}" y2="${cy}" stroke="${CH.ink4}" stroke-width="1.5" stroke-dasharray="3,3"/><polygon points="${gx1},${cy} ${gx1-8},${cy-5} ${gx1-8},${cy+5}" fill="${CH.ink4}"/>`;
+  return `<svg class="chart label-jump" viewBox="0 0 ${W} ${bh+44}" width="100%">
+    ${big(xA,H)}${big(xB,S)}${line}${small}
+    ${_t(xA,bh+y0+26,opts.huidigTxt||'Huidig label',{s:13,w:600,c:CH.ink})}
+    ${_t(xB+bw+tip,bh+y0+26,opts.streefTxt||'Na uitvoering',{s:13,w:600,c:CH.leaf,a:'end'})}
+    ${stappen?_t((gx0+gx1)/2,cy-sh/2-12,stappen+' labelstap'+(stappen===1?'':'pen'),{s:12,w:600,c:CH.ink3,a:'middle'}):''}
+  </svg>`;
+}
+
+/* Klein merkteken voor de paginakop: huidig → streeflabel */
+function labelMark(labels, huidigIdx, streefIdx){
+  if(!Array.isArray(labels)) return '';
+  const h=Number(huidigIdx), s=Number(streefIdx);
+  if(!Number.isFinite(h)||!Number.isFinite(s)||!labels[h]||!labels[s]) return '';
+  const chev=(x,l)=>`<polygon points="${x},0 ${x+26},0 ${x+33},9 ${x+26},18 ${x},18" fill="${LABEL_COLORS[l]||'#888'}"/>${_t(x+14,13,esc(l),{d:1,s:l.length>2?7.5:l.length>1?9:11,w:800,c:_labelTextColor(l),a:'middle'})}`;
+  return `<svg class="label-mark" viewBox="0 0 92 18" width="92" height="18" aria-label="Energielabel ${esc(labels[h])} naar ${esc(labels[s])}">${chev(0,labels[h])}<path d="M40 9h12" stroke="${CH.ink4}" stroke-width="1.4"/><path d="M50 5.5l4 3.5-4 3.5" fill="none" stroke="${CH.ink4}" stroke-width="1.4"/>${chev(59,labels[s])}</svg>`;
 }

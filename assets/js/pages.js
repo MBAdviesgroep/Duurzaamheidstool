@@ -31,30 +31,39 @@ function _city(d){
   return p.length>1?p.slice(1).join(',').trim():adr;
 }
 function pageTop(d){
+  const mark=heeftLabels(d)?labelMark(d.label_pad,d.label_huidig_idx,d.label_streef_idx):'';
   return `<header class="pg-head">
-    <div class="pg-head-l"><img src="${LOGO_SRC}" alt="MB Adviesgroep"><span>Duurzaamheids- en ESG-dossier</span></div>
-    <div class="pg-head-r"><b>${esc(d.object_naam||'')}</b>${_city(d)?`<span>${esc(_city(d))}</span>`:''}</div>
+    <img class="pg-logo" src="${LOGO_SRC}" alt="MB Adviesgroep">
+    <div class="pg-obj"><b>${esc(d.object_naam||'')}</b>${_city(d)?`<span>${esc(_city(d))}</span>`:''}</div>
+    <div class="pg-mark">${mark}</div>
   </header>`;
 }
 function pageFoot(){
   return `<footer class="page-foot">
-    <span>MB Adviesgroep · verduurzamings- en vastgoedadvies</span>
-    <span>Indicatief dossier, input voor de financieringsbeoordeling</span>
+    <span>Duurzaamheids- en ESG-dossier, opgesteld door MB Adviesgroep</span>
+    <span>Indicatief, input voor de financieringsbeoordeling</span>
     <span class="page-stamp"></span>
   </footer>`;
 }
-function chap(id, lede, vervolg){
+function chap(id, head, lede, vervolg){
   const c=CHAPTERS.find(x=>x.id===id);
   const t=vervolg&&c.vervolg?c.vervolg:c.t;
-  return `<div class="chap"><div class="chap-no">${chapNo(id)}</div><div class="chap-txt"><h2 class="page-title">${esc(t)}</h2>${lede?`<p class="page-lede">${lede}</p>`:''}</div></div>`;
+  return `<div class="chap">
+    <div class="chap-k"><span class="chap-no">${chapNo(id)}</span><span class="chap-t">${esc(t)}</span></div>
+    <h2 class="page-title">${head||esc(t)}</h2>
+    ${lede?`<p class="page-lede">${lede}</p>`:''}
+  </div>`;
 }
 function article(d, id, extraClass, body){
   return `<article class="a4 content ${extraClass||''}" data-chapter="${id}">
     ${pageTop(d)}
-    <div class="page-body">${chap(id, body.lede, /page-cont/.test(extraClass||''))}${body.html}</div>
+    <div class="page-body">${chap(id, body.head, body.lede, /page-cont/.test(extraClass||''))}${body.html}</div>
     ${pageFoot()}
   </article>`;
 }
+/* Kernzin per hoofdstuk: de conclusie van de pagina als kop. */
+const lcFirst=t=>{ t=String(t||''); return /^[A-Z][a-zà-ÿ]/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t; };
+const jaarTxt=v=>num1(v)+' jaar';
 const colsFor=n=>({1:1,2:2,3:3,4:4,5:5,6:3,7:4,8:4,9:3,10:5,11:4}[n]||4);
 /* Kerncijfer: waarde boven, label eronder, optionele toelichting */
 function fig(k){
@@ -81,19 +90,19 @@ function pageCover(d){
   const size=naam.length>30?'s':naam.length>18?'m':'l';
   const lbl=heeftLabels(d);
   const voordeel=jaarVoordeel(d);
+  const co2Ok=!!d._co2_betrouwbaar&&hasVal(d.co2_reductie_pct)&&!d._co2_reductie_onwaarschijnlijk_hoog;
   const figs=[
-    {ok:Number(d.capex_totaal)>0, v:eurC(d.capex_totaal), l:'Investering maatregelenpakket'},
-    {ok:voordeel>0, v:eurC(voordeel), l:'Financieel voordeel per jaar'},
-    {ok:!!d._co2_betrouwbaar&&hasVal(d.co2_reductie_pct)&&!d._co2_reductie_onwaarschijnlijk_hoog, v:'−'+pctC(d.co2_reductie_pct), l:'CO₂-uitstoot scope 1 en 2'},
-    {ok:!!d.ped&&!(!!d._co2_betrouwbaar&&hasVal(d.co2_reductie_pct)&&!d._co2_reductie_onwaarschijnlijk_hoog), v:d.ped?(d.ped.min===d.ped.max||d.ped.max==null?(d.ped.max==null?'≥ ':'')+d.ped.min+'%':d.ped.min+'–'+d.ped.max+'%'):'', l:'Minder primaire energie'},
-    {ok:Number(d.tvt_jaar)>0, v:jrC(d.tvt_jaar), l:'Eenvoudige terugverdientijd'}
-  ].filter(f=>f.ok);
-  const meta=[d.functie, d.bouwjaar?'bouwjaar '+d.bouwjaar:'', d.oppervlakte].filter(Boolean).map(esc).join('<i></i>');
-  return `<article class="a4 cover ${photoDataUrl?'has-photo':'no-photo'}">
+    {ok:Number(d.capex_totaal)>0, v:eurC(d.capex_totaal), l:'Investering'},
+    {ok:voordeel>0, v:eurC(voordeel), l:'Voordeel per jaar', tone:'good'},
+    {ok:Number(d.tvt_jaar)>0, v:jrC(d.tvt_jaar), l:'Terugverdientijd'},
+    {ok:co2Ok, v:'−'+pctC(d.co2_reductie_pct), l:'CO₂-uitstoot', tone:'good'},
+    {ok:!co2Ok&&!!d.ped, v:d.ped?(d.ped.max==null?'≥ '+d.ped.min+'%':d.ped.min===d.ped.max?d.ped.min+'%':d.ped.min+'–'+d.ped.max+'%'):'', l:'Minder primaire energie', tone:'good'}
+  ].filter(f=>f.ok).slice(0,4);
+  const meta=[['Type',d.functie],['Bouwjaar',d.bouwjaar],['Oppervlakte',d.oppervlakte]].filter(m=>hasVal(m[1]));
+  return `<article class="a4 cover ${photoDataUrl?'has-photo':'no-photo'} ${lbl?'has-label':'no-label'}">
     <div class="cv-top">
       ${photoDataUrl?`<img class="cv-photo" src="${photoDataUrl}" alt="">`:`<div class="cv-pattern"></div>`}
       <div class="cv-shade"></div>
-      ${lbl&&!photoDataUrl?`<div class="cv-hero-label">${chartLabelStack(d.label_pad,d.label_huidig_idx,d.label_streef_idx,{w:440,onDark:true})}</div>`:''}
       <div class="cv-bar">
         <img class="cv-logo" src="${LOGO_WHITE_SRC}" alt="MB Adviesgroep">
         <div class="cv-date">${esc(d.datum_rapport||'')}</div>
@@ -104,19 +113,14 @@ function pageCover(d){
         ${rest?`<div class="cv-addr">${esc(rest)}</div>`:''}
       </div>
     </div>
-    <div class="cv-bottom ${lbl&&photoDataUrl?'':'no-label'}">
-      ${lbl&&photoDataUrl?`<div class="cv-label">
-        <div class="cv-sub">Energielabel</div>
-        ${chartLabelStack(d.label_pad,d.label_huidig_idx,d.label_streef_idx,{w:440})}
-      </div>`:''}
-      ${!(lbl&&photoDataUrl)&&d.bankscore_oordeel?`<div class="cv-verdict"><span>Oordeel</span>${esc(d.bankscore_oordeel)}</div>`:''}
-      <div class="cv-figs">
-        ${figs.length?figs.map(f=>`<div class="cv-fig"><div class="cv-fig-v">${f.v}</div><div class="cv-fig-l">${f.l}</div></div>`).join(''):'<div class="cv-fig"><div class="cv-fig-l">Kerncijfers volgen uit het bronrapport.</div></div>'}
-      </div>
+    <div class="cv-main">
+      ${lbl?`<div class="cv-label"><div class="cv-k">Energielabel</div>${chartLabelJump(d.label_pad,d.label_huidig_idx,d.label_streef_idx,{w:682,bh:112,bw:178,sw:42})}</div>`:''}
+      <div class="cv-verdict"><div class="cv-k">Oordeel</div><p>${esc(d.bankscore_oordeel||'Onvoldoende gegevens voor een oordeel')}</p></div>
     </div>
+    ${figs.length?`<div class="cv-figs n${figs.length}">${figs.map(f=>`<div class="cv-fig ${f.tone?'tone-'+f.tone:''}"><div class="cv-fig-v">${f.v}</div><div class="cv-fig-l">${f.l}</div></div>`).join('')}</div>`:''}
     <div class="cv-foot">
-      <span class="cv-meta">${meta}</span>
-      <span>Vertrouwelijk · opgesteld door MB Adviesgroep · mbadviesgroep.nl</span>
+      <dl class="cv-meta">${meta.map(m=>`<div><dt>${m[0]}</dt><dd>${esc(m[1])}</dd></div>`).join('')}</dl>
+      <span>Vertrouwelijk. Opgesteld door MB Adviesgroep, mbadviesgroep.nl</span>
     </div>
   </article>`;
 }
@@ -136,29 +140,23 @@ function pageBanksamenvatting(d){
   ].filter(f=>f.ok);
   const scoreKnown=Number.isFinite(Number(d.bankscore));
   let pg=2; const toc=CHAPTERS.map((c,i)=>{const at=pg; pg+=(c.pages||1); return `<li><span class="toc-no">${String(i+1).padStart(2,'0')}</span><span class="toc-t">${esc(c.t)}</span><span class="toc-p">${at}</span></li>`;}).join('');
+  const B=d.beoordeling||{};
   return article(d,'samenvatting','page-summary',{
-    lede:'Waar staat dit dossier, en wat levert de verduurzaming op?',
+    head:esc(d.bankscore_oordeel||'Onvoldoende gegevens voor een oordeel'),
     html:`
     <div class="sum-top">
-      <div class="sum-verdict">
-        <div class="lbl">Oordeel</div>
-        <p class="verdict-big">${esc(d.bankscore_oordeel||'Onvoldoende gegevens voor een oordeel')}</p>
-        <p class="body-text">${esc(summaryText)}</p>
-      </div>
+      <p class="lead-text">${esc(summaryText)}</p>
       <div class="sum-score">
-        ${chartQuadrant(d.beoordeling&&d.beoordeling.prestatie,d.beoordeling&&d.beoordeling.onderbouwing,{s:200,small:1})}
-        <div class="sum-axes"><span>Prestatie <b>${d.beoordeling&&d.beoordeling.prestatie!=null?d.beoordeling.prestatie:'—'}</b></span><span>Onderbouwing <b>${d.beoordeling&&d.beoordeling.onderbouwing!=null?d.beoordeling.onderbouwing:'—'}</b></span></div>
+        ${chartQuadrant(B.prestatie,B.onderbouwing,{s:196,small:1})}
+        <div class="sum-axes"><span>Prestatie <b>${B.prestatie!=null?B.prestatie:'—'}</b></span><span>Onderbouwing <b>${B.onderbouwing!=null?B.onderbouwing:'—'}</b></span></div>
       </div>
     </div>
     ${figs.length?`<div class="ledger cols-${colsFor(figs.length)}">${figs.map(fig).join('')}</div>`:''}
     <div class="grid-2-1">
-      <div class="stack">
-        ${punten.length?blk('Belangrijkste punten',`<ul class="list-check">${punten.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`):''}
-        ${arr(d.bankscore_componenten).length?blk('Beoordeling in het kort',`<dl class="dl">${arr(d.bankscore_componenten).map(c=>`<div><dt>${esc(c.l)}</dt><dd>${esc(c.v)}</dd></div>`).join('')}</dl>`):''}
-      </div>
+      ${arr(d.bankscore_componenten).length?blk('Beoordeling in het kort',`<dl class="dl">${arr(d.bankscore_componenten).map(c=>`<div><dt>${esc(c.l)}</dt><dd>${esc(c.v)}</dd></div>`).join('')}</dl>`):'<div></div>'}
       <aside class="toc">${blk('Inhoud',`<ol>${toc}</ol>`)}</aside>
     </div>
-    ${(()=>{const ms=arr(d.maatregelen).slice(0,10);const ch=chartShare(ms);return ch?blk('Investering en opbrengst per maatregel',ch+shareLegend(ms),'','Aandeel per maatregel, nummers als in hoofdstuk 3'):'';})()}
+    ${(()=>{const ms=arr(d.maatregelen).slice(0,10);const ch=chartShare(ms);return ch?blk('Investering en opbrengst per maatregel',ch+shareLegend(ms),'','Aandeel per maatregel'):'';})()}
     <p class="disclaimer-note">De beoordeling staat op twee assen: prestatie (label, primaire energie, CO₂) en onderbouwing (bewijsniveau, cijfers teruggevonden in de bron, volledigheid, plausibiliteit). De rekenregels staan in hoofdstuk 8. Dit is geen externe ESG-rating, taxonomieverklaring, assurance of certificering.</p>`
   });
 }
@@ -183,20 +181,23 @@ function pageEnergie(d){
   ].filter(f=>hasVal(f[1]));
   const naKosten=(Number(d.energiekosten_huidig)||0)-(Number(d.bes_jaar)||0);
   const showCost=!d._kosten_onbekend&&Number(d.energiekosten_huidig)>0&&Number(d.bes_jaar)>0;
+  const bes=Number(d.bes_jaar)||0;
   return article(d,'energie','',{
-    lede:lbl?`Hoe presteert het pand nu? Het energielabel verbetert indicatief van ${esc(d.huidig_label)} naar ${esc(d.streef_label)}, een sprong van ${stappen} labelstap${stappen===1?'':'pen'}.`:'Hoe presteert het pand nu, en wat levert verduurzaming op?',
+    head:lbl?`Van label ${esc(d.huidig_label)} naar ${esc(d.streef_label)}${bes>0?`, met ${eurC(bes)} per jaar minder energiekosten`:''}.`:(bes>0?`${eurC(bes)} per jaar minder energiekosten.`:'Hoe het pand nu presteert.'),
+    lede:lbl?`Een sprong van ${stappen} labelstap${stappen===1?'':'pen'}, indicatief na uitvoering van het maatregelenpakket.`:'',
     html:`
     ${facts.length?`<div class="facts">${facts.map(f=>`<div><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div>`).join('')}</div>`:''}
     ${blk('Labeltraject',chartLabelRow(d.label_pad,d.label_huidig_idx,d.label_streef_idx),'',d.ped?esc(d.ped.tekst):'')}
     ${kpis.length?`<div class="ledger cols-${colsFor(kpis.length)}">${kpis.map(fig).join('')}</div>`:''}
     <div class="grid-2">
       ${showCost?blk('Energiekosten per jaar',chartCostBars(d.energiekosten_huidig,naKosten,d.opbrengst_opwek_jaar)+`<p class="note optional-detail">Na uitvoering: huidige kosten minus de jaarlijkse besparing. ${Number(d.opbrengst_opwek_jaar)>0?'De opbrengst uit opwek komt daar nog bij.':''}</p>`):''}
-      ${blk('Uitgangspunten',`<ul class="list-dash">${arr(d.uitgangspunten).slice(0,showCost?4:6).map(u=>`<li>${esc(truncateWords(u,26))}</li>`).join('')||'<li>Geen aanvullende uitgangspunten in het bronrapport.</li>'}</ul>`,showCost?'':'span-2')}
+      ${blk('Uitgangspunten',`<ul class="list-dash">${arr(d.uitgangspunten).slice(0,showCost?(d._co2_betrouwbaar&&d.scope_na?3:4):6).map(u=>`<li>${esc(truncateWords(u,26))}</li>`).join('')||'<li>Geen aanvullende uitgangspunten in het bronrapport.</li>'}</ul>`,showCost?'':'span-2')}
     </div>
-    ${(d._co2_betrouwbaar||(d.scope_voor&&Number(d.scope_voor.tot)>0))?`<div class="grid-2">
-      ${blk('CO₂-uitstoot vóór en na'+(d._co2_factor_bron?' (berekend)':''),(d.scope_voor&&Number(d.scope_voor.tot)>0&&d.scope_na)?chartScopeColumns(d.scope_voor,d.scope_na):((d.scope_voor&&Number(d.scope_voor.tot)>0)?'<div class="chart-empty">Nu '+num1(d.scope_voor.tot)+' ton per jaar. De uitstoot na uitvoering staat niet in het bronrapport.</div>':'<div class="chart-empty">Niet meegenomen in deze indicatieve berekening.</div>'),'','ton CO₂ per jaar')}
-      ${blk('CO₂-pad',d._co2_betrouwbaar?chartCo2Path(d.co2_pad):'<div class="chart-empty">Onvoldoende brondata voor een betrouwbaar reductiepad.</div>','','ton per jaar, indicatief')}
-    </div>${d._co2_factor_bron?`<p class="note">CO₂ vóór is berekend uit het verbruik met ${esc(d._co2_factor_bron)}.</p>`:''}`:''}
+    ${d._co2_betrouwbaar&&d.scope_na?`<div class="grid-2">
+      ${blk('CO₂-uitstoot vóór en na',chartScopeColumns(d.scope_voor,d.scope_na),'','ton per jaar')}
+      ${blk('CO₂-pad',chartCo2Path(d.co2_pad),'','ton per jaar, indicatief')}
+    </div>${d._co2_factor_bron?`<p class="note">CO₂ vóór is berekend uit het verbruik met ${esc(d._co2_factor_bron)}.</p>`:''}`:
+    ((d.scope_voor&&Number(d.scope_voor.tot)>0)?`<div class="co2-line"><div class="co2-v">${num1(d.scope_voor.tot)}<small>ton CO₂ per jaar</small></div><p class="body-text"><b>Huidige uitstoot, scope 1 en 2${d._co2_factor_bron?' (berekend uit verbruik)':''}.</b> De uitstoot na uitvoering staat niet in het bronrapport; daarom noemt dit dossier geen reductiepercentage.${d._co2_factor_bron?` <span class="note">Factoren: ${esc(d._co2_factor_bron)}.</span>`:''}</p></div>`:'')}
     ${d.diagnose?`<div class="callout"><div class="callout-h">Diagnose</div><p>${esc(String(d.diagnose).replace(/^\s*([a-z])/,(m,c)=>c.toUpperCase()).replace(/([.!?]\s+)([a-z])/g,(m,a,c)=>a+c.toUpperCase()))}</p></div>`:''}`
   });
 }
@@ -243,8 +244,10 @@ function pageMaatregelenAdvies(d){
       <td class="c-src">${bronCel(m)}</td>
       <td class="c-tier">${chip(tierLbl[m.priority_tier]||'Daarna',tierTone[m.priority_tier]||'info')}</td>
     </tr>`).join('');
+  const top=msAll.slice().sort((a,b)=>ben(b)-ben(a))[0];
   return article(d,'maatregelen','',{
-    lede:'Welke maatregelen worden geadviseerd, en in welke volgorde? Geprioriteerd op rendement, technische volgorde, risico en comfort.',
+    head:msAll.length?(msAll.length===1?`Eén maatregel: ${esc(lcFirst(msAll[0].naam||'maatregel'))}.`:`${msAll.length} maatregelen${top&&ben(top)>0?`, waarvan ${esc(lcFirst(top.naam||''))} het meeste oplevert`:''}.`):'Geen maatregelen gevonden in het bronrapport.',
+    lede:'Geprioriteerd op rendement, technische volgorde, risico en comfort.',
     html:`
     <table class="tbl tbl-measures">
       <thead><tr><th class="c-no">#</th><th>Maatregel</th><th class="num">Investering</th><th class="num">Voordeel/jr</th><th class="num">TVT</th><th class="num">CO₂ t/jr</th><th class="c-src">Bron</th><th class="c-tier">Volgorde</th></tr></thead>
@@ -292,11 +295,9 @@ function pageFinancieel(d){
     {l:'Netto investering',v:eurC(netto),s:'Bruto minus subsidie',ok:subsidie>0},
     {l:'Eigen inbreng',v:eurC(eigenInbreng),s:'Verlaagt alleen de financieringsbehoefte',ok:eigenInbreng>0},
     {l:'Financieringsbehoefte',v:eurC(financieringsbehoefte),s:subsidie>0?'Netto investering minus eigen inbreng':'Bruto investering minus eigen inbreng',ok:eigenInbreng>0},
-    {l:'Energiebesparing per jaar',v:eurC(bes),s:bes>0?eurC(Math.round(bes/12))+' per maand':'Per jaar',tone:'good'},
-    {l:'Opbrengst opwek per jaar',v:eurC(opwek),s:'Apart van de besparing',ok:opwek>0,tone:'good'},
+    {l:'Voordeel per jaar',v:eurC(totJaar),s:opwek>0?eurC(bes)+' besparing + '+eurC(opwek)+' opwek':(bes>0?eurC(Math.round(bes/12))+' per maand':'Energiebesparing'),tone:'good'},
     {l:'Terugverdientijd',v:fmtJrOrNA(d.tvt_jaar),s:'Bruto investering ÷ jaareffect',ok:hasVal(d.tvt_jaar)&&Number(d.tvt_jaar)>0},
-    {l:'Terugverdientijd na subsidie',v:tvtNetto||'',s:'Netto investering ÷ jaareffect',ok:!!tvtNetto&&subsidie>0},
-    {l:'Gevoeligheid −25% besparing',v:tvtGevoelig||'',s:'Terugverdientijd bij tegenvallende besparing',ok:!!tvtGevoelig,tone:'warn'}
+    {l:'Terugverdientijd na subsidie',v:tvtNetto||'',s:'Netto investering ÷ jaareffect',ok:!!tvtNetto&&subsidie>0}
   ].filter(k=>k.ok!==false);
 
   // Scenario's (zelfde definities als voorheen)
@@ -309,6 +310,8 @@ function pageFinancieel(d){
   const refC=sumOf(scenA,'capex');
   const sc=list=>{const c=sumOf(list,'capex'),tot=sumOf(list,'bes')+sumOf(list,'opwek');return {n:list.length,c,tot,t:tot>0?jrC(c/tot):'n.v.t.',p:refC>0?Math.round(c/refC*100)+'%':'—'};};
   const A=sc(scenA),B=sc(scenB);
+  // Pakkettotaal is leidend: opwek staat niet altijd per maatregel in de bron.
+  if(capex>0){ A.c=capex; A.tot=totJaar; A.t=totJaar>0?jrC(capex/totJaar):'n.v.t.'; }
   const uitgesloten=ms.filter(m=>!scenB.includes(m)&&Number(m.tvt)>15&&Number(m.tvt)<=30).sort((a,b)=>Number(a.tvt)-Number(b.tvt));
   const nearMiss=uitgesloten.length?`${esc(uitgesloten[0].naam||'Eén maatregel')} valt buiten het rendementspakket: de terugverdientijd (${jrC(uitgesloten[0].tvt)}) ligt boven de grens van 15 jaar.`:'';
   const fases=Object.keys(scenCFases).sort().map(f=>{const l=scenCFases[f];return {f,n:l.length,c:sumOf(l,'capex'),tot:sumOf(l,'bes')+sumOf(l,'opwek'),names:l.map(m=>m.naam).join(', ')};});
@@ -331,7 +334,8 @@ function pageFinancieel(d){
       <tr><td>Deel van de investering</td><td class="num">100%</td><td class="num">${B.p}</td></tr>
     </tbody></table>`;
   return article(d,'financieel','',{
-    lede:'Wat betekent dit financieel? Investering, jaarlijks voordeel en terugverdientijd, met drie manieren om het pakket uit te voeren.',
+    head:capex>0&&Number(d.tvt_jaar)>0?`${eurC(capex)} investering, in ${jaarTxt(d.tvt_jaar)} terugverdiend.`:(capex>0?`${eurC(capex)} investering.`:'Investering en jaarlijks voordeel.'),
+    lede:'Investering, jaarlijks voordeel en terugverdientijd, met drie manieren om het pakket uit te voeren.',
     html:`
     <div class="ledger cols-${colsFor(kpis.length)} compact">${kpis.map(fig).join('')}</div>
     ${blk('Cumulatieve kasstroom',chartCashflow(d.cashflow,d.break_even_jaar),'','Investering in jaar 0, daarna het jaarlijkse effect')}
@@ -377,7 +381,8 @@ function pageSubsidies(d){
   const subKaarten=P.kaarten.filter(k=>k.type==='subsidie'||k.type==='fiscaal');
   const finKaarten=P.kaarten.filter(k=>k.type==='lening'||k.type==='lokaal');
   const page1=article(d,'subsidies','page-subs',{
-    lede:`Welke regelingen gelden voor deze ${esc(routeTxt)} en deze maatregelen, en wat leveren ze op? Tarieven per ${esc(P.peildatum)}, voor uitvoering in ${P.jaar}.`,
+    head:P.totaal?(P.totaal.min===P.totaal.max?`Naar verwachting ${eurC(P.totaal.min)} subsidie op dit pakket.`:`Naar verwachting ${eurC(P.totaal.min)} tot ${eurC(P.totaal.max)} subsidie op dit pakket.`):(P.eiaAftrek?`${eurC(P.eiaAftrek)} extra fiscale aftrek via de EIA.`:'Geen landelijke subsidie voor dit pakket, wel financieringsmogelijkheden.'),
+    lede:`Regelingen voor deze ${esc(routeTxt)} en deze maatregelen. Tarieven per ${esc(P.peildatum)}, voor uitvoering in ${P.jaar}.`,
     html:`
     <div class="ledger cols-${colsFor(figs.length)}">${figs.map(fig).join('')}</div>
     ${blk('Subsidie per maatregel',`<table class="tbl tbl-subs">
@@ -389,7 +394,7 @@ function pageSubsidies(d){
     <p class="disclaimer-note" data-disclaimer="subsidies">${esc(d.subsidies_disclaimer)} Waar geen oppervlak in het bronrapport staat, is het aantal m² geschat uit de investering en gangbare marktprijzen.${d._subsidie_indicatief?' De ondergrens is meegenomen in de financiële analyse.':''}</p>`
   });
   const page2=article(d,'subsidies','page-subs page-cont',{
-    lede:'Waar moet de aanvrager op letten, welke financiering past erbij, en welke stukken zijn nodig?',
+    head:'Financiering, aandachtspunten en de stukken voor de aanvraag.',
     html:`
     ${P.letop.length?`<div class="letop">${P.letop.map(l=>`<div class="lo"><div class="lo-h">${esc(l.h)}</div><p>${esc(l.t)}</p></div>`).join('')}</div>`:''}
     ${finKaarten.filter(k=>k.type==='lening').length?blk('Financiering',`<div class="reg-grid">${finKaarten.filter(k=>k.type==='lening').map(card).join('')}</div>`):''}
@@ -418,8 +423,10 @@ function pageDuurzaamheid(d){
   ];
   const ms=arr(d.maatregelen).filter(m=>arr(m.sdg_koppelingen).length>0).slice(0,8);
   const nrs=[...new Set(ms.flatMap(m=>arr(m.sdg_koppelingen).map(k=>String(k.sdg_nr))))].sort((a,b)=>Number(a)-Number(b)).slice(0,6);
+  const taxHead={'voldoet':'Boven de EU-taxonomiedrempel van 30% minder primaire energie.','voldoet waarschijnlijk':'Waarschijnlijk boven de EU-taxonomiedrempel van 30% minder primaire energie.','twijfel':'Of de EU-taxonomiedrempel van 30% wordt gehaald, blijkt pas uit de EP2-waarden.','voldoet niet':'Onder de EU-taxonomiedrempel van 30% minder primaire energie.'}[pt.status]||'Bijdrage aan klimaatdoelen en input voor de rapportage van de financier.';
   return article(d,'duurzaamheid','',{
-    lede:'Draagt de renovatie aantoonbaar bij aan klimaatdoelen, en wat kan de financier daarvan gebruiken voor de eigen rapportage?',
+    head:taxHead,
+    lede:'Wat de financier kan gebruiken voor de eigen duurzaamheidsrapportage.',
     html:`
     <section class="tax-box tone-${stTone}">
       <div class="tax-hd"><div><div class="tax-k">EU-taxonomie · activiteit 7.2 renovatie van bestaande gebouwen</div><div class="tax-s">${esc(pt.status.charAt(0).toUpperCase()+pt.status.slice(1))}</div></div>${chip('Drempel: ≥ 30% minder primaire energie','mute')}</div>
@@ -449,7 +456,8 @@ function pageBeoordeling(d){
     groepen[idx[k]].cellen[soort||'waarde']=i; });
   const cel=i=>i?`<span class="vf">${esc(i.weergave)} ${chip(i.status==='gevonden'?'p. '+i.pagina:st[i.status][0],st[i.status][1])}</span>`:'<span class="muted">—</span>';
   return article(d,'beoordeling','page-beo',{
-    lede:'Hoe komt het oordeel tot stand, en hoe hard zijn de cijfers in dit dossier?',
+    head:B.prestatie!=null&&B.onderbouwing!=null?`Prestatie ${B.prestatie} en onderbouwing ${B.onderbouwing} van de 100${bv.totaal>0?`, met ${bv.gevonden} van de ${bv.totaal} cijfers teruggevonden in de bron`:''}.`:'Hoe het oordeel tot stand komt.',
+    lede:'Hoe het oordeel tot stand komt, en hoe hard de cijfers in dit dossier zijn.',
     html:`
     <div class="beo-top">
       <div class="beo-q">${chartQuadrant(B.prestatie,B.onderbouwing,{s:220})}</div>
@@ -481,8 +489,10 @@ function pageRisico(d){
   });
   const tone=v=>v>=3?'bad':v===2?'warn':'good';
   const scoreTone=s=>s>=6?'bad':s>=3?'warn':'good';
+  const nHi=risicos.filter(r=>r.risk_score>=6).length;
   return article(d,'risico','page-risk',{
-    lede:'Welke risico’s spelen er, hoe worden ze beheerst, en wat vraagt de financier tijdens de looptijd?',
+    head:risicos.length?(nHi?`${nHi} van de ${risicos.length} risico’s ${nHi===1?'vraagt':'vragen'} directe aandacht; alle hebben een beheersmaatregel.`:`Geen van de ${risicos.length} risico’s vraagt directe aandacht.`):'Risico’s en voorwaarden bij financiering.',
+    lede:'Hoe de risico’s worden beheerst, en wat de financier tijdens de looptijd vraagt.',
     html:`
     <table class="tbl tbl-risk matrix">
       <thead><tr><th class="c-no">#</th><th>Risico</th><th>Kans</th><th>Impact</th><th class="num">Score</th><th>Beheersmaatregel</th></tr></thead>
@@ -524,7 +534,7 @@ function pageBewijsVervolg(d){
   const missing=arr(d.missing).slice(0,4);
   const vervolg=arr(d.vervolg).slice(0,4).map(v=>String(v).replace(/^\s*\d+[.)]\s*/,''));
   return article(d,'advies','',{
-    lede:'Wat is het advies, wat ontbreekt nog, en welke stappen volgen?',
+    head:missing.length?`Nog ${missing.length} stuk${missing.length===1?'':'ken'} nodig om het dossier ${lvl<4?'naar bewijsniveau '+(lvl+1)+' te brengen':'af te ronden'}.`:'Het dossier is compleet voor de financieringsaanvraag.',
     html:`
     <div class="panel-dark advice">
       <div class="pd-l">Eindadvies</div>
