@@ -1118,8 +1118,10 @@ function normalizeAndValidateReportData(rawData, context){
   d=computeEsgScore(d, context);
   d=sanitizeNarratives(d);
   d=applyExclusions(d, context.notes||'');
+  if(typeof buildSubsidyPlan==='function') d=buildSubsidyPlan(d);
   d.evidence=buildEvidenceRows(d);
   d.validation=runQualityChecks(d);
+  if(typeof subsidyFreshnessWarning==='function'){ const fw=subsidyFreshnessWarning(); if(fw) d.validation.push(fw); }
   d.assumptions=Array.isArray(d._assumptions)?d._assumptions:[];
   d.canonical=buildCanonicalView(d);
   return d;

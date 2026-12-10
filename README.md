@@ -17,6 +17,7 @@ assets/css/app.css       startscherm, rapportbalk, bewerkmodus
 assets/css/report.css    A4-rapport, compactiestappen en print
 assets/js/core.js        bestanden, upload, AI-aanroep, lokale tekstextractie
 assets/js/logic.js       normalisatie, reconciliatie van cijfers, teksten, kwaliteitscontroles
+assets/js/subsidies.js   regelingen (ISDE, SVVE, SVOH, EIA, MIA\Vamil, Warmtefonds, hypotheek) met peildatum
 assets/js/charts.js      grafieken (inline SVG, geen externe libraries)
 assets/js/pages.js       de rapportpagina's, A4-fit, layoutcontrole, print
 assets/js/app.js         live voorvertoning op het startscherm
@@ -39,3 +40,9 @@ assets/fonts/            Archivo (variabel) en IBM Plex Sans, lokaal gehost
 - Elke pagina moet op één A4 passen. `fitAllPagesToA4()` comprimeert stapsgewijs
   (witruimte → secundaire tekst); `runLayoutQualityChecks()` controleert daarna overloop,
   minimale lettergroottes en afgekapte disclaimers en meldt afwijkingen in de controlebalk.
+
+## Subsidies bijwerken (jaarlijks)
+
+Alle bedragen en voorwaarden staan in `SUBSIDIE_DB` bovenin `assets/js/subsidies.js`, met peildatum
+en bronlinks. ISDE en EIA wijzigen meestal per 1 januari. Pas daar de tarieven, `peildatum` en
+`uitvoeringsjaar` aan. Is de peildatum ouder dan 12 maanden, dan toont het dossier een controlepunt.

@@ -14,7 +14,7 @@ const CHAPTERS = [
   {id:'energie', t:'Energieprestatie'},
   {id:'maatregelen', t:'Maatregelen en volgorde'},
   {id:'financieel', t:'Financiële analyse'},
-  {id:'subsidies', t:'Subsidies en bewijsstukken'},
+  {id:'subsidies', t:'Subsidies en regelingen', vervolg:'Financiering en aandachtspunten', pages:2},
   {id:'esg', t:'ESG-duiding'},
   {id:'risico', t:'Risico’s en voorwaarden'},
   {id:'regelgeving', t:'Regelgeving en DNSH'},
@@ -43,14 +43,15 @@ function pageFoot(){
     <span class="page-stamp"></span>
   </footer>`;
 }
-function chap(id, lede){
+function chap(id, lede, vervolg){
   const c=CHAPTERS.find(x=>x.id===id);
-  return `<div class="chap"><div class="chap-no">${chapNo(id)}</div><div class="chap-txt"><h2 class="page-title">${esc(c.t)}</h2>${lede?`<p class="page-lede">${lede}</p>`:''}</div></div>`;
+  const t=vervolg&&c.vervolg?c.vervolg:c.t;
+  return `<div class="chap"><div class="chap-no">${chapNo(id)}</div><div class="chap-txt"><h2 class="page-title">${esc(t)}</h2>${lede?`<p class="page-lede">${lede}</p>`:''}</div></div>`;
 }
 function article(d, id, extraClass, body){
   return `<article class="a4 content ${extraClass||''}" data-chapter="${id}">
     ${pageTop(d)}
-    <div class="page-body">${chap(id, body.lede)}${body.html}</div>
+    <div class="page-body">${chap(id, body.lede, /page-cont/.test(extraClass||''))}${body.html}</div>
     ${pageFoot()}
   </article>`;
 }
@@ -59,7 +60,7 @@ const colsFor=n=>({1:1,2:2,3:3,4:4,5:5,6:3,7:4,8:4,9:3,10:5,11:4}[n]||4);
 function fig(k){
   const small = /niet|nog niet|n\.v\.t/i.test(String(k.v));
   return `<div class="fig ${k.tone?'tone-'+k.tone:''}">
-    <div class="fig-v ${small?'is-text':''}">${k.v}</div>
+    <div class="fig-v ${small?'is-text':''} ${/–/.test(String(k.v))?'is-range':''}">${k.v}</div>
     <div class="fig-l">${k.l}</div>
     ${k.s?`<div class="fig-s optional-detail">${k.s}</div>`:''}
   </div>`;
@@ -133,7 +134,7 @@ function pageBanksamenvatting(d){
     {ok:lbl,v:esc(d.huidig_label)+'<span class="arrow">→</span>'+esc(d.streef_label),l:'Energielabel',s:'Indicatief, na uitvoering'}
   ].filter(f=>f.ok);
   const scoreKnown=Number.isFinite(Number(d.bankscore));
-  const toc=CHAPTERS.map((c,i)=>`<li><span class="toc-no">${String(i+1).padStart(2,'0')}</span><span class="toc-t">${esc(c.t)}</span><span class="toc-p">${i+2}</span></li>`).join('');
+  let pg=2; const toc=CHAPTERS.map((c,i)=>{const at=pg; pg+=(c.pages||1); return `<li><span class="toc-no">${String(i+1).padStart(2,'0')}</span><span class="toc-t">${esc(c.t)}</span><span class="toc-p">${at}</span></li>`;}).join('');
   return article(d,'samenvatting','page-summary',{
     lede:'Waar staat dit dossier, en wat levert de verduurzaming op?',
     html:`
@@ -274,7 +275,7 @@ function pageFinancieel(d){
 
   const kpis=[
     {l:'Bruto investering',v:eurC(capex),s:'Som van de geadviseerde maatregelen'},
-    {l:'Indicatieve subsidie',v:eurC(subsidie),s:'Niet gegarandeerd',ok:subsidie>0,tone:'good'},
+    {l:'Indicatieve subsidie',v:eurC(subsidie),s:d._subsidie_indicatief?'Ondergrens, zie hoofdstuk 5':'Volgens bronrapport, niet gegarandeerd',ok:subsidie>0,tone:'good'},
     {l:'Netto investering',v:eurC(netto),s:'Bruto minus subsidie',ok:subsidie>0},
     {l:'Eigen inbreng',v:eurC(eigenInbreng),s:'Verlaagt alleen de financieringsbehoefte',ok:eigenInbreng>0},
     {l:'Financieringsbehoefte',v:eurC(financieringsbehoefte),s:subsidie>0?'Netto investering minus eigen inbreng':'Bruto investering minus eigen inbreng',ok:eigenInbreng>0},
@@ -330,31 +331,66 @@ function pageFinancieel(d){
   });
 }
 
-/* ─── 05 SUBSIDIES & BEWIJS ───────────────────────────────────────── */
+/* ─── 05 SUBSIDIES & FINANCIERING (2 pagina's) ─────────────────────── */
 function pageSubsidies(d){
-  const subs=arr(d.subsidies).slice(0,6);
-  const evidence=arr(d.evidence).slice(0,7);
-  const extra=arr(d.subsidies_extra);
-  const bronnen=[...new Set(subs.map(s=>String(s.bron||'Algemene kennis')))];
-  const zelfdeBron=subs.length>1&&bronnen.length===1;
-  return article(d,'subsidies','page-subs',{
-    lede:'Welke regelingen zijn mogelijk relevant voor een '+esc((aanvragerLabel?aanvragerLabel(d.aanvrager_type):'aanvrager')||'aanvrager').toLowerCase()+', en welke bewijsstukken zijn er al?',
+  const P=d.subsidie_plan;
+  if(!P) return '';
+  const routeTxt={isde:'eigenaar van een woning',svve:'VvE',svoh:'verhuurder',zakelijk:'ondernemer'}[P.route]||'aanvrager';
+  const statusChip={subsidiabel:['Subsidiabel','good'],voorwaarde:['Voorwaardelijk','info'],fiscaal:['Fiscaal','info'],geen:['Geen regeling','mute']};
+  const capex=Number(d.capex_totaal)||0;
+  const figs=[];
+  if(P.totaal) figs.push({v:_fmtRange(P.totaal),l:'Indicatieve subsidie',s:'Op basis van '+P.rows.filter(r=>r.bedrag).length+' subsidiabele maatregel'+(P.rows.filter(r=>r.bedrag).length===1?'':'en'),tone:'good'});
+  if(P.totaal&&capex>0) figs.push({v:Math.round(P.totaal.min/capex*100)+'–'+Math.round(P.totaal.max/capex*100)+'%',l:'Van de investering',s:'Bruto '+eurC(capex)});
+  if(P.eiaAftrek) figs.push({v:eurC(P.eiaAftrek),l:'Extra aftrek EIA',s:'45,5% van de investering in aanmerking komende bedrijfsmiddelen',tone:'good'});
+  if(P.totaal&&capex>0) figs.push({v:eurC(Math.max(0,capex-P.totaal.max))+'–'+eurC(Math.max(0,capex-P.totaal.min)).replace('€ ',''),l:'Netto investering',s:'Na indicatieve subsidie'});
+  if(!figs.length) figs.push({v:'Geen bedrag',l:'Directe subsidie',s:'Geen landelijke subsidie berekend voor dit pakket'});
+  const geen=P.rows.filter(r=>r.status==='geen');
+  const toonRows=P.rows.length>7?P.rows.filter(r=>r.status!=='geen'):P.rows;
+  const rows=toonRows.map(r=>`<tr>
+      <td class="c-no">${r.nr<=10?r.nr:''}</td>
+      <td><b class="sub-m">${esc(r.naam)}</b>${r.noot?`<span class="optional-detail">${esc(r.noot)}</span>`:''}</td>
+      <td>${esc(r.regeling)}</td>
+      <td class="muted">${esc(r.grondslag||'—')}</td>
+      <td class="num ${r.bedrag?'pos':''}">${r.bedrag?_fmtRange(r.bedrag):'—'}</td>
+      <td class="c-tier">${chip(statusChip[r.status][0],statusChip[r.status][1])}</td>
+    </tr>`).join('');
+  const typeLbl={subsidie:['Subsidie','good'],fiscaal:['Fiscaal','info'],lening:['Financiering','warn'],lokaal:['Lokaal','mute']};
+  const card=k=>`<div class="reg-card">
+      <div class="rc-hd"><div><b>${esc(k.naam)}</b><span>${esc(k.sub)}</span></div>${chip(typeLbl[k.type][0],typeLbl[k.type][1])}</div>
+      ${k.bedrag?`<div class="rc-amt">${esc(k.bedrag)}</div>`:''}
+      <ul class="list-dash">${k.punten.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <div class="rc-when"><span>Aanvragen</span>${esc(k.wanneer)}</div>
+    </div>`;
+  const subKaarten=P.kaarten.filter(k=>k.type==='subsidie'||k.type==='fiscaal');
+  const finKaarten=P.kaarten.filter(k=>k.type==='lening'||k.type==='lokaal');
+  const page1=article(d,'subsidies','page-subs',{
+    lede:`Welke regelingen gelden voor deze ${esc(routeTxt)} en deze maatregelen, en wat leveren ze op? Tarieven per ${esc(P.peildatum)}, voor uitvoering in ${P.jaar}.`,
     html:`
-    ${subs.length?`<div class="subs">${subs.map(s=>{
-      const st=String(s.status||'te controleren');
-      return `<div class="sub">
-        <div class="sub-hd"><b>${esc(s.naam||'')}</b>${chip(st,toneOf(st))}</div>
-        ${(s.bedrag&&/\d/.test(String(s.bedrag)))?`<div class="sub-amt">${esc(s.bedrag)}</div>`:''}
-        ${s.voor?`<div class="sub-row"><span>Voor</span>${esc(truncateWords(s.voor,14))}</div>`:''}
-        <div class="sub-row"><span>Voorwaarden</span>${esc(truncateWords(s.voorwaarden||'Te bevestigen bij aanvraag.',16))}</div>
-        ${zelfdeBron?'':`<div class="sub-row optional-detail"><span>Bron</span>${esc(s.bron||'Algemene kennis')}${s.bron_datum?' ('+esc(s.bron_datum)+')':''}</div>`}
-      </div>`;}).join('')}</div>${zelfdeBron?`<p class="note">Bron voor alle regelingen hierboven: ${esc(bronnen[0])}.</p>`:''}`:`<div class="callout warn"><p>Op basis van de aangeleverde gegevens konden geen subsidies of regelingen worden bepaald.</p></div>`}
-    ${extra.length?`<p class="note">Alleen in specifieke situaties: ${extra.map(x=>'<b>'+esc(x.naam||'')+'</b> ('+esc(x.note||'')+')').join('; ')}.</p>`:''}
-    ${evidence.length?blk('Bewijsstukken per onderdeel',`<table class="tbl tbl-evidence">
-      <thead><tr><th>Onderdeel</th><th>Waarde</th><th>Status</th></tr></thead>
-      <tbody>${evidence.map(e=>`<tr><td><b>${esc(e.ond||'')}</b></td><td>${esc(e.w||'')}</td><td class="muted">${esc(e.actie||'')}</td></tr>`).join('')}</tbody></table>`):''}
-    <p class="disclaimer-note" data-disclaimer="subsidies">Regelingen zijn gebaseerd op algemene kennis van bestaande kaders, niet op een geverifieerde actuele bron. Controleer actuele voorwaarden, bedragen en aanvraagtermijnen vóór opdrachtverlening bij de bevoegde instantie. Btw-voordelen zijn geen subsidie.</p>`
+    <div class="ledger cols-${colsFor(figs.length)}">${figs.map(fig).join('')}</div>
+    ${blk('Subsidie per maatregel',`<table class="tbl tbl-subs">
+      <thead><tr><th class="c-no">#</th><th>Maatregel</th><th>Regeling</th><th>Grondslag</th><th class="num">Indicatief</th><th class="c-tier">Status</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="6" class="muted">Geen maatregelen om te toetsen.</td></tr>'}${(P.rows.length>7&&geen.length)?`<tr><td></td><td colspan="5" class="muted">Geen landelijke regeling voor: ${geen.map(r=>esc(r.naam)).join(', ')}.</td></tr>`:''}</tbody>
+      ${P.totaal?`<tfoot><tr><td></td><td>Totaal indicatief</td><td></td><td></td><td class="num pos">${_fmtRange(P.totaal)}</td><td></td></tr></tfoot>`:''}
+    </table>`,'',P.verdubbeling?'Inclusief verdubbeling bij meerdere maatregelen':'')}
+    ${subKaarten.length?`<div class="reg-grid">${subKaarten.map(card).join('')}</div>`:''}
+    <p class="disclaimer-note" data-disclaimer="subsidies">${esc(d.subsidies_disclaimer)} Waar geen oppervlak in het bronrapport staat, is het aantal m² geschat uit de investering en gangbare marktprijzen.${d._subsidie_indicatief?' De ondergrens is meegenomen in de financiële analyse.':''}</p>`
   });
+  const evidence=arr(d.evidence).slice(0,7);
+  const page2=article(d,'subsidies','page-subs page-cont',{
+    lede:'Waar moet de aanvrager op letten, welke financiering past erbij, en welke stukken zijn nodig?',
+    html:`
+    ${P.letop.length?`<div class="letop">${P.letop.map(l=>`<div class="lo"><div class="lo-h">${esc(l.h)}</div><p>${esc(l.t)}</p></div>`).join('')}</div>`:''}
+    ${finKaarten.filter(k=>k.type==='lening').length?blk('Financiering',`<div class="reg-grid">${finKaarten.filter(k=>k.type==='lening').map(card).join('')}</div>`):''}
+    <div class="grid-2">
+      ${blk('Nodig voor de subsidieaanvraag',`<ul class="list-check">${P.bewijs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`)}
+      ${finKaarten.some(k=>k.type==='lokaal')?(()=>{const k=finKaarten.find(x=>x.type==='lokaal');return blk(esc(k.naam),`<p class="body-text">${esc(k.punten.join(' '))} ${esc(k.wanneer)}</p>`);})():''}
+    </div>
+    <p class="note sources-note"><b>Bronnen</b> (geraadpleegd op ${esc(P.peildatum)}): ${P.bronnen.map((b,i)=>`<span>${i+1}. ${esc(b.t)} (${esc(b.u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0])})</span>`).join('; ')}.</p>
+    ${evidence.length?blk('Bewijsstukken per onderdeel van het dossier',`<table class="tbl tbl-evidence">
+      <thead><tr><th>Onderdeel</th><th>Waarde</th><th>Status</th></tr></thead>
+      <tbody>${evidence.map(e=>`<tr><td><b>${esc(e.ond||'')}</b></td><td>${esc(e.w||'')}</td><td class="muted">${esc(e.actie||'')}</td></tr>`).join('')}</tbody></table>`):''}`
+  });
+  return page1+page2;
 }
 
 /* ─── 06 ESG-DUIDING ──────────────────────────────────────────────── */
