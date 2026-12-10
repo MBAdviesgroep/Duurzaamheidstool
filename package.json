@@ -1,5 +1,8 @@
 {
+  "name": "mb-duurzaamheidstool",
+  "version": "13.0.0",
   "type": "module",
+  "private": true,
   "dependencies": {
     "openai": "latest",
     "@vercel/blob": "2.3.3"

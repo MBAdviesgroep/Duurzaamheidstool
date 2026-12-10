@@ -1,0 +1,39 @@
+/* ═══════════════════════════════════════════════════════════════════
+   MB Adviesgroep — basis: lettertypen en ontwerptokens
+   ═══════════════════════════════════════════════════════════════════ */
+@font-face{font-family:'Archivo';src:url(../fonts/archivo-wdth.woff2) format('woff2-variations'),url(../fonts/archivo-wdth.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap;}
+@font-face{font-family:'MB Plex';src:url(../fonts/plex-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap;}
+@font-face{font-family:'MB Plex';src:url(../fonts/plex-400i.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap;}
+@font-face{font-family:'MB Plex';src:url(../fonts/plex-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap;}
+@font-face{font-family:'MB Plex';src:url(../fonts/plex-600.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap;}
+@font-face{font-family:'MB Plex';src:url(../fonts/plex-700.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap;}
+
+:root{
+  /* Merk */
+  --petrol:#0E3B53;          /* diep merkblauw: koppen, cijfers, donkere vlakken */
+  --blue:#1B597B;            /* MB-blauw */
+  --blue-2:#3C7A9A;
+  --sky:#DCE8EF;             /* lichte tint van het merkblauw */
+  --mist:#F1F5F7;            /* neutrale vlakken */
+  --signal:#D9622F;          /* MB-oranje: alleen voor markeringen */
+  /* Betekenis */
+  --leaf:#1E7A4F; --leaf-tint:#E3F1E9;
+  --amber:#8F6200; --amber-tint:#FBF1D9;
+  --red:#A33A2B; --red-tint:#F8E5E1;
+  /* Tekst en lijnen */
+  --ink:#13232E; --ink-2:#34434E; --ink-3:#5E6C76; --ink-4:#93A0A8;
+  --rule:#CBD6DC; --hair:#E3EAEE;
+  /* Energielabelspectrum (G → A), het terugkerende motief */
+  --spectrum:linear-gradient(90deg,#E2231A 0%,#F37021 17%,#FDB913 33%,#FFE100 50%,#BED730 64%,#50B848 80%,#00A651 92%,#007A3D 100%);
+  /* Typografie */
+  --f-display:'Archivo','MB Plex',system-ui,sans-serif;
+  --f-body:'MB Plex','IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+body{font-family:var(--f-body);color:var(--ink);background:#E9EEF1;line-height:1.5;font-feature-settings:"kern";}
+img{display:block;max-width:100%;}
+button,input,textarea{font:inherit;color:inherit;}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;}
+.no-print{}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;}}
