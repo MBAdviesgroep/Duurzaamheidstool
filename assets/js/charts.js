@@ -282,3 +282,43 @@ function chartSensitivity(capex, jaar, tvtBasis){
     return `${_t(0,y+bh/2+4,r.l,{s:10.5,w:r.base?700:500,c:CH.ink})}<rect x="${lw}" y="${y}" width="${w}" height="${bh}" fill="${col}"/>${_t(lw+w+7,y+bh/2+4,num1(r.v)+' jr',{d:1,s:11,w:700,c:r.stress?CH.red:CH.petrol})}`;}).join('')}
     <line x1="${bx}" y1="-2" x2="${bx}" y2="${H-4}" stroke="${CH.ink}" stroke-width="1" stroke-dasharray="2,2"/></svg>`;
 }
+
+/* ─── 14. Prestatie × onderbouwing (kwadrant) ───────────────────────── */
+function chartQuadrant(P, O, opts){
+  opts=opts||{};
+  const S=opts.s||210, pl=30, pb=28, pt=8, pr=8, w=S-pl-pr, h=S-pt-pb;
+  const x=v=>pl+(v/100)*w, y=v=>pt+h-(v/100)*h;
+  const q=(x0,y0,x1,y1,c)=>`<rect x="${x(x0)}" y="${y(y1)}" width="${x(x1)-x(x0)}" height="${y(y0)-y(y1)}" fill="${c}"/>`;
+  const lbl=(vx,vy,t,c,a)=>_t(x(vx),y(vy),t,{s:opts.small?8:9,w:600,c,a:a||'middle'});
+  const ok=Number.isFinite(Number(P))&&Number.isFinite(Number(O));
+  return `<svg class="chart" viewBox="0 0 ${S} ${S}" width="100%">
+    ${q(0,0,60,60,'#F6E3DF')}${q(60,0,100,60,'#E4EEF3')}${q(0,60,60,100,'#F8EBCB')}${q(60,60,100,100,'#DDEEE3')}
+    ${lbl(30,88,'Kansrijk',CH.amber)}${lbl(80,88,'Sterk',CH.leaf)}${lbl(30,10,'Aanvullen',CH.red)}${lbl(80,10,'Beperkt effect',CH.blue)}
+    <rect x="${pl}" y="${pt}" width="${x(40)-pl}" height="${h}" fill="#F6E3DF" opacity=".75"/><line x1="${x(40)}" y1="${pt}" x2="${x(40)}" y2="${pt+h}" stroke="${CH.red}" stroke-width="1" stroke-dasharray="3,2"/>
+    <line x1="${x(60)}" y1="${pt}" x2="${x(60)}" y2="${pt+h}" stroke="#fff" stroke-width="2"/><line x1="${pl}" y1="${y(60)}" x2="${pl+w}" y2="${y(60)}" stroke="#fff" stroke-width="2"/>
+    ${[0,50,100].map(v=>_t(x(v),S-pb+12,v,{s:8,c:CH.ink4,a:'middle'})+_t(pl-5,y(v)+3,v,{s:8,c:CH.ink4,a:'end'})).join('')}
+    ${_t(pl+w/2,S-3,'Onderbouwing',{s:9,w:600,c:CH.ink,a:'middle'})}
+    <text transform="translate(9 ${pt+h/2}) rotate(-90)" font-family="${CH.fontB}" font-size="9" font-weight="600" fill="${CH.ink}" text-anchor="middle">Prestatie</text>
+    ${ok?`<circle cx="${x(O)}" cy="${y(P)}" r="9" fill="${CH.petrol}" stroke="#fff" stroke-width="2.5"/><circle cx="${x(O)}" cy="${y(P)}" r="3" fill="#fff"/>`:''}
+  </svg>`;
+}
+
+/* ─── 15. Primaire-energiereductie t.o.v. taxonomiedrempel ──────────── */
+function chartPedBand(ped){
+  const W=686,H=70,pl=0,pr=0,top=26,bh=16,iw=W-pl-pr, max=80;
+  const x=v=>pl+Math.min(v,max)/max*iw;
+  const thr=30;
+  let band='';
+  if(ped){
+    const lo=ped.min, hi=ped.max==null?Math.max(lo,max):ped.max;
+    const col=lo>=thr?CH.leaf:(hi>=thr?CH.amber:CH.red);
+    band = lo===hi
+      ? `<rect x="${x(0)}" y="${top}" width="${x(lo)-x(0)}" height="${bh}" fill="${col}"/>${_t(x(lo)+6,top+12,lo+'%',{d:1,s:12,w:700,c:col})}`
+      : `<rect x="${x(0)}" y="${top}" width="${x(lo)-x(0)}" height="${bh}" fill="${col}"/><rect x="${x(lo)}" y="${top}" width="${x(hi)-x(lo)}" height="${bh}" fill="${col}" opacity=".35"/>
+         ${_t(x(lo),top-6,lo+'%',{d:1,s:11,w:700,c:col,a:'middle'})}${_t(x(hi),top-6,(ped.max==null?'≥ ':'')+hi+'%',{d:1,s:11,w:700,c:col,a:'middle'})}`;
+  }
+  const ticks=[0,10,20,30,40,50,60,70,80].map(v=>_t(x(v),top+bh+14,v+'%',{s:8.5,c:CH.ink4,a:v===0?'start':v===80?'end':'middle'})).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%"><rect x="${x(0)}" y="${top}" width="${iw}" height="${bh}" fill="${CH.mist}"/>${band}
+    <line x1="${x(thr)}" y1="${top-14}" x2="${x(thr)}" y2="${top+bh+4}" stroke="${CH.ink}" stroke-width="1.5"/>
+    ${_t(x(thr)-5,top-12+3,'Drempel EU-taxonomie 30%',{s:9,w:600,c:CH.ink,a:'end'})}${ticks}</svg>`;
+}

@@ -43,6 +43,16 @@ const DEMO_DATA={
   vervolg:['1. Definitieve offertes opvragen en accorderen per maatregel.','2. Subsidieaanvraag ISDE voorbereiden en indienen (na opdracht).','3. Offertes, betaalbewijzen en opleverlabel aanleveren aan financier/adviseur.','4. Monitoring van energiebesparing en labelresultaat na afronding.']
 };
 
+/* Gesimuleerde tekst van een bronrapport (4 pagina's), zodat de demo de
+   bronverificatie laat zien. Eén getal (besparing thermostaten) staat er
+   bewust niet in, om te tonen hoe een niet-teruggevonden getal eruitziet. */
+const DEMO_PDF_PAGES=[
+  'Verduurzamingsadvies Beatrixlaan 138, 1791 GG Den Burg. Woning, bouwjaar 1963, gebruiksoppervlak 127 m². Huidig energielabel E. Streeflabel na maatregelen A.',
+  'Huidige situatie. Gasverbruik 1.638 m³ per jaar, stroomverbruik 2.918 kWh per jaar. Energiekosten € 2.396 per jaar. CO2-uitstoot scope 1: 3,9 ton, scope 2: 0,9 ton, totaal 4,8 ton per jaar. Na uitvoering 0,8 ton per jaar.',
+  'Maatregelen. Hybride warmtepomp investering € 4.700 besparing € 580 per jaar. Dakisolatie investering € 3.700 besparing € 1.100 per jaar. Gevelisolatie (na-isolatie spouw) investering € 4.400 besparing € 1.400 per jaar. Zonnepanelen 4.000 Wp, 10 panelen, investering € 6.100 opbrengst € 400 per jaar.',
+  'Overige maatregelen. Slimme thermostaten investering € 390, besparing afhankelijk van gebruik. Isolatieglas HR+ / triple 30 m² investering € 4.200 besparing € 230 per jaar.'
+];
+
 function runDemo(){
   let d=JSON.parse(JSON.stringify(DEMO_DATA));
   currentData = normalizeAndValidateReportData(d, {
@@ -50,7 +60,8 @@ function runDemo(){
     eigenInbreng: Number(document.getElementById('eigenInbreng')?.value||0)||0,
     aanvragerType:getAanvragerType(),
     brochureCount:0,
-    pdfTextLength:5000
+    pdfTextLength:5000,
+    pdfPages:DEMO_PDF_PAGES
   });
   showReport(currentData);
 }

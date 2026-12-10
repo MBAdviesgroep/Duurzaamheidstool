@@ -7,6 +7,7 @@ if (typeof pdfjsLib !== 'undefined') {
 }
 
 let pdfText='';
+let pdfPages=[];   // tekst per pagina, voor bronverificatie van getallen
 let pdfFile=null;
 let brochureFiles=[];
 let photoDataUrl='';
@@ -73,11 +74,13 @@ async function processPdf(file){
   try{
     const buf=await file.arrayBuffer();
     const pdf=await pdfjsLib.getDocument({data:buf}).promise;
-    let txt='';
+    let txt=''; pdfPages=[];
     for(let i=1;i<=pdf.numPages;i++){
       const page=await pdf.getPage(i);
       const c=await page.getTextContent();
-      txt+=c.items.map(s=>s.str).join(' ')+'\n';
+      const pt=c.items.map(s=>s.str).join(' ');
+      pdfPages.push(pt);
+      txt+=pt+'\n';
       pf.style.width=(10+(i/pdf.numPages)*85)+'%';
     }
     pdfText=txt.trim();
@@ -210,7 +213,8 @@ async function startGenerate(){
       eigenInbreng: Number(document.getElementById('eigenInbreng')?.value||0)||0,
       aanvragerType: getAanvragerType(),
       brochureCount: brochureFiles.length,
-      pdfTextLength: (pdfText||'').length
+      pdfTextLength: (pdfText||'').length,
+      pdfPages: pdfPages
     });
 
     showReport(currentData);

@@ -164,7 +164,7 @@ function computeAssuranceLevel(d, context){
   const docs=(d && d.assurance_documenten_aanwezig) || {};
   const hasReadableSource = (context.pdfTextLength||0) > 400;
   let level = hasReadableSource ? 2 : 1;
-  const offerteSignal = !!(docs.offertes || (context.brochureCount||0) > 0 || /offerte/.test(notes));
+  const offerteSignal = !!(docs.offertes || /offerte/.test(notes)); // een brochure is geen offerte
   const factuurSignal = !!(docs.facturen || /\bfactu(u|re)r/.test(notes));
   const opleveringSignal = !!(docs.oplevering || /opgeleverd|oplevering|uitgevoerd en afgerond/.test(notes));
   const labelSignal = !!(docs.nieuw_energielabel || /nieuw energielabel|ep-online/.test(notes));
@@ -179,64 +179,8 @@ function computeAssuranceLevel(d, context){
    Ontbrekende informatie verlaagt de score; boven 85 alleen bij uitzonderlijk
    sterke onderbouwing (niveau 4 + volledige cijferset + ruime labelsprong). */
 function computeEsgScore(d, context){
-  context = context || {};
-  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-  const toN=v=>{const n=Number(String(v==null?'':v).replace(/[^0-9.,-]/g,'').replace(',','.'));return isFinite(n)?n:0;};
-  const lvl=computeAssuranceLevel(d, context);
-  d.assurance_niveau=lvl;
-  const huidig=Number(d.label_huidig_idx); const streef=Number(d.label_streef_idx);
-  const heeftLabels=isFinite(huidig)&&isFinite(streef);
-  const stappen=heeftLabels?Math.max(0,streef-huidig):0;
-  const co2pct=toN(d.co2_reductie_pct);
-  const heeftCo2=!!(d.co2_reductie_ton||d.co2_reductie_pct);
-  const tvt=toN(d.tvt_jaar)|| (toN(d.capex_totaal)&&toN(d.bes_jaar)?toN(d.capex_totaal)/toN(d.bes_jaar):0);
-  const nMaat=Array.isArray(d.maatregelen)?d.maatregelen.length:0;
-  const heeftVerbruik=!!(toN(d.gasverbruik)||toN(d.stroomverbruik));
-  const heeftKosten=toN(d.energiekosten_huidig)>0 && !d._kosten_indicatief;
-  const capexOk=toN(d.capex_totaal)>0 && toN(d.bes_jaar)>0;
-  const heeftAdres=!!(d.object_adres && String(d.object_adres).trim());
-
-  // 5 dimensies (0-100). Ontbrekende data trekt de dimensie omlaag i.p.v. hem
-  // op een optimistisch gemiddelde te houden.
-  const transitie = heeftLabels
-    ? clamp(30 + streef*4.0 + stappen*3.0, 25, 88)
-    : 35; // geen labeltraject bekend -> laag, niet geraden
-  const datakwaliteit = clamp(30 + (heeftVerbruik?16:0) + (heeftKosten?14:0) + (capexOk?12:0) + (heeftAdres?6:0), 25, 88);
-  const bewijs = clamp(18 + lvl*15, 25, 85); // niveau 2 -> 48, niveau 3 -> 63, niveau 4 -> 78
-  const klimaat = heeftCo2 ? clamp(35 + co2pct*0.40, 30, 88) : 35; // "niet beoordeeld" i.p.v. optimistisch geraden
-  const rapportage = clamp(28 + Math.min(nMaat,8)*4.5 + (capexOk?10:0) + (tvt>0&&tvt<=15?6:0), 25, 88);
-
-  const radar=[
-    {l:'Transitierisico',v:Math.round(transitie)},
-    {l:'Datakwaliteit',v:Math.round(datakwaliteit)},
-    {l:'Bewijsniveau',v:Math.round(bewijs)},
-    {l:'Klimaatprestatie',v:Math.round(klimaat)},
-    {l:'Rapportage',v:Math.round(rapportage)}
-  ];
-  const W=[0.25,0.20,0.20,0.15,0.20];
-  let score=Math.round(radar.reduce((s,r,i)=>s+r.v*W[i],0));
-
-  // Harde bovengrenzen: nooit >85 zonder uitzonderlijk sterke onderbouwing
-  // (niveau 4 + volledige cijferset + ruime labelsprong), en een lager
-  // bewijsniveau begrenst de score altijd naar beneden.
-  const uitzonderlijkSterk = lvl>=4 && capexOk && heeftVerbruik && heeftKosten && heeftCo2 && stappen>=3;
-  let hardCap = uitzonderlijkSterk ? 92 : 85;
-  if(lvl<=1) hardCap=Math.min(hardCap,55);
-  else if(lvl===2) hardCap=Math.min(hardCap,70);
-  else if(lvl===3) hardCap=Math.min(hardCap,82);
-  score=clamp(score,0,hardCap);
-
-  d.radar=radar;
-  d.bankscore=score;
-  d.bankscore_componenten=[
-    {l:'Interne dossierbeoordeling (gewogen)',v:d.bankscore+' / 100'},
-    {l:'Bewijsniveau',v:'Niveau '+lvl+' / 4'},
-    {l:'Datakwaliteit',v:heeftVerbruik?'Werkelijk verbruik verwerkt':'Niet meegenomen in deze indicatieve berekening'},
-    {l:'Labeltraject',v:heeftLabels?'Bekend uit bronrapport':'Niet meegenomen in deze indicatieve berekening'},
-    {l:'Klimaatindicatie',v:heeftCo2?'CO₂-cijfers rekenkundig gecontroleerd':'Niet meegenomen in deze indicatieve berekening'},
-    {l:'Rapportagegereedheid',v:lvl>=3?'Voorwaardelijk — bewijsstukken nog aan te leveren':'Aanvullende onderbouwing nodig'}
-  ];
-  return d;
+  // Vervangen door een transparante beoordeling op twee assen (onderbouwing.js).
+  return computeDossierBeoordeling(d, context);
 }
 function reconcileNumbers(d){
   const num=v=>{ if(typeof v==='number') return isFinite(v)?v:0;
@@ -307,7 +251,8 @@ function reconcileNumbers(d){
   if(!kostenOnbekend && bes>0 && kosten>0 && bes>kosten*0.75){
     const capped=Math.max(10,Math.round(kosten*0.70/10)*10);
     const factor=capped/bes;
-    ms.forEach(m=>{ m.bes=Math.round(m.bes*factor); });
+    d.bes_jaar_bron=Math.round(bes); d.bes_correctie={kosten:Math.round(kosten),plafond:capped,factor};
+    ms.forEach(m=>{ m.bes_bron=m.bes; m.bes=Math.round(m.bes*factor); });
     bes=ms.reduce((a,m)=>a+m.bes,0);
     besGecapt=true;
     noteAssumption('bes_jaar','Besparing besloeg een onrealistisch deel van de energiekosten en is begrensd op ±70% van de energiekosten; opbrengst uit opwek wordt apart getoond.','berekend');
@@ -356,7 +301,7 @@ function reconcileNumbers(d){
     // geen directe scope-cijfers uit de bron beschikbaar zijn, en duidelijk
     // als afgeleide berekening gemarkeerd (geen labelstappen-gok).
     if(!(voorTot>0 && voorTot>=naTot && voorTot>0)){
-      const s1=gasV*1.78/1000, s2=stroomV*0.34/1000; // ton CO2/jr scope 1/2, kentallen
+      const s1=gasV*CO2_FACTOREN.gas/1000, s2=stroomV*CO2_FACTOREN.stroom/1000; // ton CO2/jr scope 1/2, kentallen met bron
       const baseline=r1(s1+s2);
       if(baseline>0){
         voorTot=baseline;
@@ -364,7 +309,8 @@ function reconcileNumbers(d){
         // betrouwbaar ramen; dan tonen we alleen de huidige uitstoot en géén
         // reductiecijfer, i.p.v. een gegokt percentage.
         d.scope_voor={s1:r1(s1),s2:r1(s2),tot:baseline};
-        noteAssumption('co2_voor_ton','Indicatief berekend uit het opgegeven gas-/stroomverbruik (kentallen), niet uit het bronrapport.','berekend');
+        noteAssumption('co2_voor_ton','Berekend uit het opgegeven gas- en stroomverbruik met '+CO2_FACTOREN.bron+'; niet uit het bronrapport.','berekend');
+        d._co2_factor_bron=CO2_FACTOREN.bron;
         co2UitVerbruik=true;
       }
     }
@@ -396,11 +342,9 @@ function reconcileNumbers(d){
   //    percentage. ──
   const heeftLabels=Number.isFinite(Number(d.label_huidig_idx)) && Number.isFinite(Number(d.label_streef_idx)) && d.label_huidig_idx!==null && d.label_streef_idx!==null;
   let primPct=null;
-  if(heeftLabels){
-    const stappenLabel=Math.max(0,Number(d.label_streef_idx)-Number(d.label_huidig_idx));
-    primPct=Math.min(60,Math.max(10,stappenLabel*8+10));
-    noteAssumption('primaire_energie_reductie_pct','Indicatief afgeleid uit het aantal labelstappen — nader te bevestigen na uitvoering.','berekend');
-  }
+  // Geen afleiding meer uit labelstappen: zie applyPrimaryEnergy() (EP2 uit
+  // de bron, anders een bandbreedte uit de officiële labelgrenzen).
+  d._ped_uit_brontekst = (hasVal(d.primaire_energie_reductie_pct)&&num(d.primaire_energie_reductie_pct)>0)?num(d.primaire_energie_reductie_pct):null;
 
   // ── OPPERVLAKTE altijd mét m² (als bekend) ──
   let opp=String(d.oppervlakte||'').trim();
@@ -872,7 +816,7 @@ function sanitizeNarratives(d){
 
   // ── Interne dossierscore: kwalificatie zonder externe-ratingtaal ──
   const sc=Number(d.bankscore);
-  d.bankscore_oordeel = !isFinite(sc)?'Onvoldoende gegevens voor een indicatieve score'
+  d.bankscore_oordeel = d._oordeel_vast ? d._oordeel_vast : !isFinite(sc)?'Onvoldoende gegevens voor een indicatieve score'
     : sc>=78?'Indicatief goed bruikbaar als onderbouwende duurzaamheidsbijlage, onder voorwaarden'
     : sc>=62?'Indicatief bruikbaar als duurzaamheidsbijlage — aanvullende onderbouwing gewenst'
     : sc>=45?'Beperkt bruikbaar — aanvullende onderbouwing nodig'
@@ -1100,12 +1044,14 @@ function mapAiFields(apiData){
 function normalizeAndValidateReportData(rawData, context){
   context=context||{};
   let d=rawData||{};
+  if(typeof verifySources==='function') d=verifySources(d, context.pdfPages||[]);
   d=enrichSdgMappings(d);
   d.aanvrager_type=context.aanvragerType||(typeof getAanvragerType==='function'?getAanvragerType():'particulier');
   d.eigen_inbreng=(hasVal(context.eigenInbreng)&&Number(context.eigenInbreng)>0)?Math.round(Number(context.eigenInbreng)):null;
   d=applyExclusions(d, context.notes||'');
   d=alignReportConsistency(d);
   d=reconcileNumbers(d);
+  if(typeof applyPrimaryEnergy==='function') d=applyPrimaryEnergy(d);
   d=dedupeAndPrioritizeMeasures(d);
   if(!Array.isArray(d.risicos)) d.risicos=[];
   if(d.risicos.length<4){

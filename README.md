@@ -18,6 +18,7 @@ assets/css/report.css    A4-rapport, compactiestappen en print
 assets/js/core.js        bestanden, upload, AI-aanroep, lokale tekstextractie
 assets/js/logic.js       normalisatie, reconciliatie van cijfers, teksten, kwaliteitscontroles
 assets/js/subsidies.js   regelingen (ISDE, SVVE, SVOH, EIA, MIA\Vamil, Warmtefonds, hypotheek) met peildatum
+assets/js/onderbouwing.js bronverificatie, primaire energie (EP2/labelgrenzen), taxonomietoets, dossierbeoordeling
 assets/js/charts.js      grafieken (inline SVG, geen externe libraries)
 assets/js/pages.js       de rapportpagina's, A4-fit, layoutcontrole, print
 assets/js/app.js         live voorvertoning op het startscherm
@@ -46,3 +47,16 @@ assets/fonts/            Archivo (variabel) en IBM Plex Sans, lokaal gehost
 Alle bedragen en voorwaarden staan in `SUBSIDIE_DB` bovenin `assets/js/subsidies.js`, met peildatum
 en bronlinks. ISDE en EIA wijzigen meestal per 1 januari. Pas daar de tarieven, `peildatum` en
 `uitvoeringsjaar` aan. Is de peildatum ouder dan 12 maanden, dan toont het dossier een controlepunt.
+
+## Hoe de cijfers onderbouwd worden
+
+- **Bronverificatie**: de AI geeft per maatregel paginanummer en citaat. De tool zoekt investering,
+  besparing, energiekosten, verbruik, EP2 en CO₂ letterlijk terug in de tekst van de PDF (per pagina).
+- **Correcties zijn zichtbaar**: is de besparing in de bron niet realistisch (meer dan 75% van de
+  energiekosten), dan rekent het dossier met 70% en toont het broncijfer ernaast.
+- **Primaire energie**: EP2 vóór/na uit de bron; anders een bandbreedte uit de officiële
+  labelgrenzen (NTA 8800). Getoetst aan de EU-taxonomiedrempel van 30% (activiteit 7.2).
+- **CO₂-kentallen** (alleen als de bron geen CO₂ geeft): CO2emissiefactoren.nl 2026.
+- **Beoordeling** op twee assen, met de rekenregels in het rapport zelf:
+  prestatie (label na uitvoering, primaire energie, CO₂) en onderbouwing (bewijsniveau, cijfers
+  teruggevonden, volledigheid, plausibiliteit).
