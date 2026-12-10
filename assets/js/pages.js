@@ -52,7 +52,6 @@ function chap(id, head, lede, vervolg){
   return `<div class="chap">
     <div class="chap-k"><span class="chap-no">${chapNo(id)}</span><span class="chap-t">${esc(t)}</span></div>
     <h2 class="page-title">${head||esc(t)}</h2>
-    ${lede?`<p class="page-lede">${lede}</p>`:''}
   </div>`;
 }
 function article(d, id, extraClass, body){
@@ -70,7 +69,7 @@ const colsFor=n=>({1:1,2:2,3:3,4:4,5:5,6:3,7:4,8:4,9:3,10:5,11:4}[n]||4);
 function fig(k){
   const small = /niet|nog niet|n\.v\.t/i.test(String(k.v));
   return `<div class="fig ${k.tone?'tone-'+k.tone:''}">
-    <div class="fig-v ${small?'is-text':''} ${/–/.test(String(k.v))?'is-range':''}">${k.v}</div>
+    <div class="fig-v ${small?'is-text':''} ${/–/.test(String(k.v))&&String(k.v).replace(/<[^>]+>/g,'').length>8?'is-range':''}">${k.v}</div>
     <div class="fig-l">${k.l}</div>
     ${k.s?`<div class="fig-s optional-detail">${k.s}</div>`:''}
   </div>`;
